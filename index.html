@@ -1533,9 +1533,9 @@ var INSTANCIA_PADRAO = 'teste';
 // NUNCA reutilizar um número já usado. Centralizado aqui — não espalhar números pelo código.
 // version.json (publicado junto) carrega o MESMO APP_BUILD para detectar o que está no servidor.
 // ============================================================
-var APP_VERSION  = 'v170';                      // rótulo curto exibido: "Prado Chat v128"
-var APP_BUILT_AT = '2026-12-02T12:55:00Z';      // data/hora de compilação (UTC)
-var APP_BUILD    = 'v170-20261202-125500';      // identificador único e crescente do build
+var APP_VERSION  = 'v171';                      // rótulo curto exibido: "Prado Chat v128"
+var APP_BUILT_AT = '2026-12-02T19:40:00Z';      // data/hora de compilação (UTC)
+var APP_BUILD    = 'v171-20261202-194000';      // identificador único e crescente do build
 var APP_PUBLICADO = null;                        // preenchido por verificarPublicacao() a partir de version.json
 // Site de TESTE (repositório Prado-CRM-teste): faixa fixa para ninguém confundir com o oficial. Inerte no site oficial.
 (function(){ try{ if(!/prado-crm-teste/i.test(location.pathname)) return;
@@ -13559,7 +13559,8 @@ function catFotoDoCatalogo(p){
   if(!f){ var vs = ceVarsAtivas(rid); for(var i=0;i<vs.length && !f;i++){ f = ceFotosDe(rid, vs[i].id)[0]; } }
   return f ? (f.url || f.thumb_url || '') : '';
 }
-function catDescDe(p){ var m = catMetaDe(p); return (m && m.descricao) ? m.descricao : ''; }
+// v171: descrição do negócio; se não houver, a descrição do cadastro do produto (Analytics)
+function catDescDe(p){ var m = catMetaDe(p); if(m && m.descricao && String(m.descricao).trim()) return m.descricao; return (p && p.descricao && String(p.descricao).trim()) ? String(p.descricao) : ''; }
 function catSelCount(){ return CAT.ordem.length; }
 // v168: cores com estoque (para a legenda e para a grade do catálogo)
 function catCoresDisponiveis(p){
@@ -14329,7 +14330,7 @@ function catalogoEditar(id){
   h += '<button class="btn sm ghost" id="catEditTrocar">Trocar foto</button>';
   if(temFotoAlt) h += '<button class="btn sm ghost" onclick="catalogoRestaurarFoto(\''+esc(id)+'\')">Voltar à foto original</button>';
   h += '</div>';
-  h += '<div class="field"><label>Descrição comercial (vai como legenda no WhatsApp)</label><textarea id="catEditDesc" rows="4" placeholder="Digite a descrição. Vazio = sem legenda (nada é inventado).">'+esc(catDescDe(p))+'</textarea></div>';
+  h += '<div class="field"><label>Descrição comercial (vai como legenda no WhatsApp)</label><textarea id="catEditDesc" rows="4" placeholder="Digite a descrição. Vazio = usa a descrição do cadastro do produto (Analytics); se também não houver, vai sem legenda.">'+esc(catDescDe(p))+'</textarea></div>';
   h += '<div id="catEditMsg" class="muted" style="font-size:12px;min-height:16px"></div>';
   h += '<div class="modal-actions"><button class="btn ghost" onclick="catalogoVoltarLista()">Voltar</button>';
   h += '<button class="btn" id="catEditSalvar" onclick="catalogoSalvarMeta(\''+esc(id)+'\')">Salvar</button></div>';
@@ -14454,7 +14455,12 @@ async function catalogoEnviar(idsParam){
   var ehRetry = (Object.prototype.toString.call(idsParam)==='[object Array]');
   var ids = ehRetry ? idsParam.slice() : CAT.ordem.slice();
   if(!ids.length){ toast(ehRetry?'Nada a reenviar':'Selecione ao menos um produto'); return; }
-  if(!ehRetry && !confirm('Enviar '+ids.length+' produto(s) (foto + descrição) para esta conversa pelo WhatsApp?')) return;
+  if(!ehRetry){ // v171: avisa quais vão sem descrição
+    var _semDesc = ids.map(function(i){ return catProdutoPorRowId(i); }).filter(function(pp){ return pp && !catDescDe(pp); }).map(function(pp){ return '• '+(pp.nome||'Sem nome'); });
+    var _msg = 'Enviar '+ids.length+' produto(s) (foto + descrição) para esta conversa pelo WhatsApp?';
+    if(_semDesc.length) _msg = 'Atenção: '+_semDesc.length+' produto(s) estão SEM DESCRIÇÃO e vão só com a foto e as cores:\n'+_semDesc.join('\n')+'\n\nPara escrever a descrição, clique no lápis do produto no catálogo.\n\n'+_msg;
+    if(!confirm(_msg)) return;
+  }
   CAT.enviando = true;
   var btn = document.getElementById('catBtnEnviar');
   try { // v146: a trava CAT.enviando é liberada SEMPRE (finally), mesmo com erro inesperado
