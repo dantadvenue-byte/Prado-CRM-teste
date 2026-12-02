@@ -1533,9 +1533,9 @@ var INSTANCIA_PADRAO = 'teste';
 // NUNCA reutilizar um número já usado. Centralizado aqui — não espalhar números pelo código.
 // version.json (publicado junto) carrega o MESMO APP_BUILD para detectar o que está no servidor.
 // ============================================================
-var APP_VERSION  = 'v172';                      // rótulo curto exibido: "Prado Chat v128"
-var APP_BUILT_AT = '2026-12-02T20:30:00Z';      // data/hora de compilação (UTC)
-var APP_BUILD    = 'v172-20261202-203000';      // identificador único e crescente do build
+var APP_VERSION  = 'v173';                      // rótulo curto exibido: "Prado Chat v128"
+var APP_BUILT_AT = '2026-12-02T21:50:00Z';      // data/hora de compilação (UTC)
+var APP_BUILD    = 'v173-20261202-215000';      // identificador único e crescente do build
 var APP_PUBLICADO = null;                        // preenchido por verificarPublicacao() a partir de version.json
 // Site de TESTE (repositório Prado-CRM-teste): faixa fixa para ninguém confundir com o oficial. Inerte no site oficial.
 (function(){ try{ if(!/prado-crm-teste/i.test(location.pathname)) return;
@@ -13868,7 +13868,9 @@ function produtoAutoEm(p, neg){
   var L = ceLojaDoProduto(rid); if(!L) return false;
   return String(L.id) === String(lojaNeg);
 }
-function produtoHabilitadoEm(p, neg){ if(produtoOcultoEm(p, neg)) return false; return produtoMarcadoEm(p, neg) || produtoAutoEm(p, neg); }
+// v173: catálogo do chat = SÓ os produtos da loja ligada ao negócio (marcação manual de outra loja não vale mais)
+function produtoHabilitadoEm(p, neg){ if(produtoOcultoEm(p, neg)) return false; return produtoAutoEm(p, neg); }
+function produtoDaLojaDoNegocio(p, neg){ var lj = lojaIdDoNegocio(neg); if(!p || !lj || !CE.carregado) return false; var L = ceLojaDoProduto(catRowId(p)); return !!(L && String(L.id) === String(lj)); }
 async function produtoOcultarNoNegocio(rowId, neg, ocultar){
   var p = prodAdminProdPorRowId(rowId); if(!p){ toast('Produto não encontrado'); return false; }
   var lista = Array.isArray(p.negociosOcultos) ? p.negociosOcultos.slice() : [];
@@ -14004,14 +14006,14 @@ function gestRender(){
 function gestCatalogoHtml(){
   var neg = GEST.neg;
   var hab = contarProdutosDoNegocio(neg);
-  var total = (state.produtos||[]).length;
+  var total = (state.produtos||[]).filter(function(p){ return !p.arquivado && produtoDaLojaDoNegocio(p, neg); }).length; // v173
   if(!CE.carregado){ ceCarregar().then(function(){ var g=document.getElementById('gestGrid'); if(g) g.innerHTML=gestCatalogoGridHtml(); gestAtualizarContador(); }).catch(function(){}); }
   if(!NL.carregado){ nlCarregar().then(function(){ if(GEST.neg===neg && GEST.aba==='catalogo'){ try { gestRender(); } catch(e){} } }); }
   var _lojaSel = lojaIdDoNegocio(neg) || '';
   var h = '<div class="toolbar" style="gap:8px;margin-bottom:8px;align-items:center"><span style="font-size:12.5px;font-weight:600">Loja deste negócio (Analytics):</span>'
     + '<select class="inp" style="min-width:200px"'+(souGestor()||souAdmin()?'':' disabled')+' onchange="nlDefinirLoja('+JSON.stringify(neg).replace(/"/g,'&quot;')+', this.value).then(function(){ var g=document.getElementById(\'gestGrid\'); if(g) g.innerHTML=gestCatalogoGridHtml(); gestAtualizarContador(); })">'
     + '<option value="">— sem loja —</option>'+(state.lojas||[]).slice().sort(function(a,b){ return String(a.nome||'').localeCompare(String(b.nome||'')); }).map(function(l){ return '<option value="'+esc(l.id)+'"'+(String(l.id)===String(_lojaSel)?' selected':'')+'>'+esc(l.nome||('Loja '+l.id))+'</option>'; }).join('')+'</select></div>';
-  h += '<p class="muted" style="font-size:12.5px;margin:-2px 0 8px"><b id="gestCount">'+hab+'</b> de '+total+' produto(s) aparecem no catálogo do chat de <b>'+esc(neg)+'</b>. Os <b>automáticos</b> são os produtos da loja ligada; desmarque para esconder. Marque produtos de outras lojas para incluir à mão.</p>';
+  h += '<p class="muted" style="font-size:12.5px;margin:-2px 0 8px"><b id="gestCount">'+hab+'</b> de '+total+' produto(s) aparecem no catálogo do chat de <b>'+esc(neg)+'</b>. Aparecem no chat os produtos desta loja que estão no catálogo; desmarque para esconder. Produto de outra loja precisa ser cadastrado nesta loja no Analytics.</p>';
   h += '<div class="toolbar" style="gap:8px;margin-bottom:10px">';
   h += '<input id="gestBusca" placeholder="Buscar nome ou SKU..." value="'+esc(GEST.busca||'')+'" style="flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--ink);padding:9px 12px;border-radius:10px">';
   h += '<button class="btn sm" onclick="prodAdminEditar(null)">+ Novo produto</button></div>';
@@ -14022,16 +14024,17 @@ function gestCatalogoHtml(){
 function gestCatalogoGridHtml(){
   var neg = GEST.neg;
   var q=(GEST.busca||'').toLowerCase().trim();
-  var lista=(state.produtos||[]).filter(function(p){ return !q || (p.nome||'').toLowerCase().indexOf(q)>-1 || (p.sku||'').toLowerCase().indexOf(q)>-1; });
+  var lista=(state.produtos||[]).filter(function(p){ return !p.arquivado && produtoDaLojaDoNegocio(p, neg) && (!q || (p.nome||'').toLowerCase().indexOf(q)>-1 || (p.sku||'').toLowerCase().indexOf(q)>-1); }); // v173: só a loja
   lista=lista.slice().sort(function(a,b){ return (a.nome||'').localeCompare(b.nome||''); });
-  if(!lista.length) return '<div class="empty" style="padding:22px 10px">Nenhum produto no catálogo central. Clique em <b>+ Novo produto</b>.</div>';
+  if(!lojaIdDoNegocio(neg)) return '<div class="empty" style="padding:22px 10px">Escolha acima a <b>loja deste negócio</b> para ver o catálogo.</div>';
+  if(!lista.length) return '<div class="empty" style="padding:22px 10px">Nenhum produto ativo nesta loja. Cadastre no Analytics, na loja <b>'+esc(lojaNomeDoNegocio(neg))+'</b>.</div>';
   var h='';
   for(var i=0;i<lista.length;i++){ var p=lista[i]; var rid=String(p._rowId!=null?p._rowId:p.id); var on=produtoHabilitadoEm(p,neg), auto=produtoAutoEm(p,neg);
     h+='<label class="gest-prod'+(on?' on':'')+'">';
-    h+='<input type="checkbox" '+(on?'checked':'')+' onchange="gestToggle(\''+esc(rid)+'\', this)">';
+    h+='<input type="checkbox" '+(on?'checked':'')+(auto||produtoOcultoEm(p,neg)?'':' disabled title="Fora do catálogo: ponha no catálogo em Produtos e estoque"')+' onchange="gestToggle(\''+esc(rid)+'\', this)">';
     h+='<span class="gp-info"><span class="pa-nome">'+esc(p.nome||'Sem nome')+'</span>';
     var _Lg = CE.carregado ? ceLojaDoProduto(catRowId(p)) : null;
-    h+='<span class="pa-sub">'+esc(catPreco(p.precoVenda))+(p.sku?(' · SKU '+esc(p.sku)):'')+(_Lg?(' · '+esc(_Lg.nome)):(p.loja?(' · '+esc(p.loja)):''))+(auto?(on?' · <b style="color:var(--accent2)">automático</b>':' · <span style="color:var(--danger)">escondido</span>'):'')+(p.arquivado?' · arquivado':'')+'</span></span>';
+    h+='<span class="pa-sub">'+esc(catPreco(p.precoVenda))+(p.sku?(' · SKU '+esc(p.sku)):'')+(_Lg?(' · '+esc(_Lg.nome)):(p.loja?(' · '+esc(p.loja)):''))+(auto?(on?' · <b style="color:var(--accent2)">no chat</b>':' · <span style="color:var(--danger)">escondido</span>'):' · <span style="opacity:.7">fora do catálogo</span>')+(p.arquivado?' · arquivado':'')+'</span></span>';
     h+='<span class="gp-edit" onclick="event.preventDefault();event.stopPropagation();prodAdminEditar(\''+esc(rid)+'\')" title="Editar dados centrais">'+icon('pen',14)+'</span>';
     h+='</label>';
   }
@@ -14041,8 +14044,8 @@ async function gestToggle(rowId, cb){
   var desejado = cb.checked;
   cb.disabled = true;
   var _p = prodAdminProdPorRowId(rowId), ok;
-  if(_p && produtoAutoEm(_p, GEST.neg)){ ok = await produtoOcultarNoNegocio(rowId, GEST.neg, !desejado); } // v168: automático → esconder/mostrar
-  else { ok = await toggleProdutoNegocio(rowId, GEST.neg, desejado); if(ok && desejado) ok = await produtoOcultarNoNegocio(rowId, GEST.neg, false); }
+  if(_p && produtoAutoEm(_p, GEST.neg)){ ok = await produtoOcultarNoNegocio(rowId, GEST.neg, !desejado); } // v173: só esconder/mostrar produtos da loja
+  else { cb.checked = !desejado; cb.disabled = false; toast('Só produtos desta loja, no catálogo, podem aparecer no chat'); return; }
   cb.disabled = false;
   try { var _g=document.getElementById('gestGrid'); if(_g && ok){ setTimeout(function(){ _g.innerHTML = gestCatalogoGridHtml(); }, 0); } } catch(e){}
   if(!ok){ cb.checked = !desejado; return; } // reverte visualmente em caso de falha
@@ -14255,7 +14258,7 @@ function catalogoListaHtml(){
   h += '<button class="btn sm ghost" onclick="catalogoSelecionarTodos()">Selec. todos</button>';
   h += '</div>';
   if(!prods.length){
-    h += '<div class="empty" style="padding:30px 12px;font-size:13px">Nenhum produto para <b>'+esc(CAT.negocio)+'</b>.<br><small>Aparecem aqui os produtos da loja ligada a este negócio e os marcados em <b>Negócios › '+esc(CAT.negocio)+' › Catálogo</b>.</small></div>';
+    h += '<div class="empty" style="padding:30px 12px;font-size:13px">Nenhum produto para <b>'+esc(CAT.negocio)+'</b>.<br><small>Aparecem aqui os produtos da loja ligada a este negócio (Negócios › '+esc(CAT.negocio)+' › Catálogo).</small></div>';
     h += '<div class="modal-actions"><button class="btn ghost" onclick="fecharModal()">Fechar</button></div>';
     return h;
   }
