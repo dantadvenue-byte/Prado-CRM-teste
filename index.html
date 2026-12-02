@@ -1533,9 +1533,9 @@ var INSTANCIA_PADRAO = 'teste';
 // NUNCA reutilizar um número já usado. Centralizado aqui — não espalhar números pelo código.
 // version.json (publicado junto) carrega o MESMO APP_BUILD para detectar o que está no servidor.
 // ============================================================
-var APP_VERSION  = 'v168';                      // rótulo curto exibido: "Prado Chat v128"
-var APP_BUILT_AT = '2026-12-02T13:00:00Z';      // data/hora de compilação (UTC)
-var APP_BUILD    = 'v168-20261202-130000';      // identificador único e crescente do build
+var APP_VERSION  = 'v169';                      // rótulo curto exibido: "Prado Chat v128"
+var APP_BUILT_AT = '2026-12-02T12:50:00Z';      // data/hora de compilação (UTC)
+var APP_BUILD    = 'v169-20261202-125000';      // identificador único e crescente do build
 var APP_PUBLICADO = null;                        // preenchido por verificarPublicacao() a partir de version.json
 // Site de TESTE (repositório Prado-CRM-teste): faixa fixa para ninguém confundir com o oficial. Inerte no site oficial.
 (function(){ try{ if(!/prado-crm-teste/i.test(location.pathname)) return;
@@ -6746,9 +6746,36 @@ function calcularDuracaoPresence(tipo, conteudo){
   return 1500;
 }
 
+// v169: o WhatsApp só entrega foto em JPG/PNG. WebP (e outros) era aceito pela API mas NUNCA chegava
+// ao cliente (ficava com o reloginho). Converte para JPG no navegador antes de enviar.
+async function imgParaJpeg(blob, maxLado, qualidade){
+  maxLado = maxLado || 1600; qualidade = qualidade || 0.85;
+  var url = URL.createObjectURL(blob);
+  try {
+    var img = await new Promise(function(res, rej){ var i = new Image(); i.onload = function(){ res(i); }; i.onerror = function(){ rej(new Error('imagem_invalida')); }; i.src = url; });
+    var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    var k = Math.min(1, maxLado / Math.max(w, h)); w = Math.max(1, Math.round(w * k)); h = Math.max(1, Math.round(h * k));
+    var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    var ctx = cv.getContext('2d'); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+    var out = await new Promise(function(res){ cv.toBlob(res, 'image/jpeg', qualidade); });
+    if(!out) throw new Error('conversao_falhou');
+    return out;
+  } finally { URL.revokeObjectURL(url); }
+}
+function imgPrecisaConverter(blob, mediaUrl){
+  if(blob && blob.type) return /^image\//i.test(blob.type) && !/^image\/(jpe?g|png)$/i.test(blob.type);
+  return !!(mediaUrl && /\.(webp|gif|avif|heic|heif|bmp|tiff?)(\?|#|$)/i.test(String(mediaUrl)));
+}
 async function enviarMidiaEvolution(tipoEvo, blob, nomeArq, caption, mediaUrl, convAlvo){
   var conv = convAlvo || convAtiva(); // v148: sempre a conversa onde o envio COMEÇOU
   if(!conv) throw new Error('Sem conversa ativa');
+  if(tipoEvo === 'image' && imgPrecisaConverter(blob, mediaUrl)){ // v169
+    var _orig = blob || await (await fetch(mediaUrl)).blob();
+    if(!blob || imgPrecisaConverter(_orig, null) || /webp/i.test(_orig.type||'')){
+      blob = await imgParaJpeg(_orig); mediaUrl = null;
+      nomeArq = String(nomeArq || 'imagem').replace(/\.[a-z0-9]{2,5}$/i, '') + '.jpg';
+    }
+  }
 
   // ROTEAMENTO POR PROVEDOR (inerte com ZAPI_ATIVA=false). Conexão Z-API envia por URL pública:
   // usa a mediaUrl quando já é http(s); senão sobe o blob ao storage e envia a URL ao proxy.
@@ -13730,7 +13757,9 @@ async function prodAdminUploadFoto(ev){
   setMsg('Enviando foto...','var(--muted)');
   try {
     if(!sb) throw new Error('sem conexão');
-    var url=await salvarMidiaNoStorage(f, PA_FOTO_EXT[tipo], 'prod');
+    var _ext = PA_FOTO_EXT[tipo];
+    if(tipo === 'image/webp'){ try { f = await imgParaJpeg(f, 1600, 0.88); _ext = 'jpg'; } catch(eC){ console.warn('conversão webp→jpg:', eC); } } // v169: WhatsApp não entrega WebP
+    var url=await salvarMidiaNoStorage(f, _ext, 'prod');
     if(!url) throw new Error('upload falhou');
     // só troca a referência DEPOIS do upload bem-sucedido (não apaga a antiga antes)
     var campo=document.getElementById('pa_foto'); if(campo) campo.value=url;
