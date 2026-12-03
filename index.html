@@ -1534,8 +1534,8 @@ var INSTANCIA_PADRAO = 'teste';
 // version.json (publicado junto) carrega o MESMO APP_BUILD para detectar o que está no servidor.
 // ============================================================
 var APP_VERSION  = 'v176';                      // rótulo curto exibido: "Prado Chat v128"
-var APP_BUILT_AT = '2026-12-03T13:00:00Z';      // data/hora de compilação (UTC)
-var APP_BUILD    = 'v176-20261203-130000';      // identificador único e crescente do build
+var APP_BUILT_AT = '2026-12-03T14:00:00Z';      // data/hora de compilação (UTC)
+var APP_BUILD    = 'v176-20261203-140000';      // identificador único e crescente do build
 var APP_PUBLICADO = null;                        // preenchido por verificarPublicacao() a partir de version.json
 // Site de TESTE (repositório Prado-CRM-teste): faixa fixa para ninguém confundir com o oficial. Inerte no site oficial.
 (function(){ try{ if(!/prado-crm-teste/i.test(location.pathname)) return;
@@ -2888,6 +2888,15 @@ async function ligarRealtime(){
           atualizarConversaNoDom(nova, mudouHora);
         }
       }
+      try{ // v176: responsável mudou (assumiu ao responder, transferência...) -> filtros do Pipeline na hora
+        if(PIP.resp && nova.contato_id){
+          var _rk = String(nova.contato_id), _ra = PIP.st && PIP.st[_rk];
+          if((!_ra || String(_ra[0]) === String(nova.id)) && String(PIP.resp[_rk] || '') !== String(nova.assigned_user_id || '')){
+            PIP.resp[_rk] = nova.assigned_user_id || null;
+            if(state.tab === 'pipeline') renderAdiado();
+          }
+        }
+      }catch(_){}
       try{ pipAgendarAtualizacao(); }catch(_){} // v155: bolinha de mensagens novas
       atualizarBadgeNaoLidas();
   };
@@ -4958,8 +4967,12 @@ function pipStatusMensagem(m){
   if(!PIP.st || !m || !m.conversa_id) return;
   if(m.tipo === 'sistema' || m.origem === 'sistema') return;
   var cv = state.conversasById ? state.conversasById[String(m.conversa_id)] : null;
-  if(!cv || !cv.contato_id) return;
-  var k = String(cv.contato_id), a = PIP.st[k];
+  var k = cv && cv.contato_id ? String(cv.contato_id) : null;
+  if(!k){ // v176: conversa fora da lista desta aba -> procura o contato pelo status do Pipeline
+    for(var _ck in PIP.st){ if(PIP.st[_ck] && String(PIP.st[_ck][0]) === String(m.conversa_id)){ k = _ck; break; } }
+    if(!k) return;
+  }
+  var a = PIP.st[k];
   var ts = m.timestamp_msg || m.criado_em || new Date().toISOString();
   if(!a || String(a[0]) !== String(m.conversa_id)) a = PIP.st[k] = [m.conversa_id, null, null, null, null, null];
   if(m.de_mim){
@@ -4976,7 +4989,9 @@ function pipAgendarAtualizacao(){
     try { pipAtualizarRelogios(); } catch(e){}
     try { // v176: se o cartão de quem escreveu não está na tela (ex.: atrás do "Ver mais"), redesenha
       var k = PIP._subir; PIP._subir = null;
-      if(k && !document.querySelector('.board .card[data-id="'+k+'"]')) renderAdiado(); else pipReordenarAoVivo();
+      var _c = k ? contatoDe(Number(k)) : null;
+      var _col = _c ? document.querySelector('.board .col-body[data-etapa="'+_c.etapa_id+'"]') : null;
+      if(k && !document.querySelector('.board .card[data-id="'+k+'"]') && (!_col || _col.querySelector('.pip-mais'))) renderAdiado(); else pipReordenarAoVivo();
     } catch(e){}
   }, 400);
 }
