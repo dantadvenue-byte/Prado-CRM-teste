@@ -1533,9 +1533,9 @@ var INSTANCIA_PADRAO = 'teste';
 // NUNCA reutilizar um número já usado. Centralizado aqui — não espalhar números pelo código.
 // version.json (publicado junto) carrega o MESMO APP_BUILD para detectar o que está no servidor.
 // ============================================================
-var APP_VERSION  = 'v175';                      // rótulo curto exibido: "Prado Chat v128"
-var APP_BUILT_AT = '2026-12-02T23:15:00Z';      // data/hora de compilação (UTC)
-var APP_BUILD    = 'v175-20261202-231500';      // identificador único e crescente do build
+var APP_VERSION  = 'v176';                      // rótulo curto exibido: "Prado Chat v128"
+var APP_BUILT_AT = '2026-12-03T13:00:00Z';      // data/hora de compilação (UTC)
+var APP_BUILD    = 'v176-20261203-130000';      // identificador único e crescente do build
 var APP_PUBLICADO = null;                        // preenchido por verificarPublicacao() a partir de version.json
 // Site de TESTE (repositório Prado-CRM-teste): faixa fixa para ninguém confundir com o oficial. Inerte no site oficial.
 (function(){ try{ if(!/prado-crm-teste/i.test(location.pathname)) return;
@@ -4809,16 +4809,16 @@ function viewPipelinePage(){
 }
 // ===== v174: Pipeline — chegada, filtros (chip, cidade, situação) e ordem, lembrados por usuário =====
 var PIPF = null;
-function _pipFKey(){ return 'pipF_v174_' + (state.usuario && state.usuario.id ? state.usuario.id : 'x'); }
+function _pipFKey(){ return 'pipF_v176_' + (state.usuario && state.usuario.id ? state.usuario.id : 'x'); } // v176: nova ordem padrão
 function pipFiltrosCarregar(){
   if(PIPF) return PIPF;
-  PIPF = { chip:'', cidade:'', sit:'', ordem:'recentes' };
+  PIPF = { chip:'', cidade:'', sit:'', ordem:'cliente' };
   try { var j = JSON.parse(localStorage.getItem(_pipFKey()) || 'null'); if(j && typeof j === 'object'){ ['chip','cidade','sit','ordem'].forEach(function(k){ if(typeof j[k] === 'string') PIPF[k] = j[k]; }); if(typeof j.loja === 'string' && j.loja) state.filtroPipeline = j.loja; } } catch(e){}
-  if(!PIPF.ordem) PIPF.ordem = 'recentes';
+  if(!PIPF.ordem) PIPF.ordem = 'cliente';
   return PIPF;
 }
 function pipFiltrosSalvar(){ try { localStorage.setItem(_pipFKey(), JSON.stringify({ chip:PIPF.chip, cidade:PIPF.cidade, sit:PIPF.sit, ordem:PIPF.ordem, loja: state.filtroPipeline || 'Todos' })); } catch(e){} }
-function pipSetF(k, v){ pipFiltrosCarregar(); PIPF[k] = v || ''; if(k === 'ordem' && !v) PIPF.ordem = 'recentes'; pipFiltrosSalvar(); PIP.limite = {}; render(); }
+function pipSetF(k, v){ pipFiltrosCarregar(); PIPF[k] = v || ''; if(k === 'ordem' && !v) PIPF.ordem = 'cliente'; pipFiltrosSalvar(); PIP.limite = {}; render(); }
 function pipFiltrosExtrasHtml(){
   var F = pipFiltrosCarregar(), st = 'padding:7px 12px;border-radius:9px';
   var o = function(v, t, cur){ return '<option value="'+esc(v)+'"'+(String(cur)===String(v)?' selected':'')+'>'+esc(t)+'</option>'; };
@@ -4829,7 +4829,7 @@ function pipFiltrosExtrasHtml(){
   h += '</select><select class="mini" style="'+st+'" title="Situação da conversa" onchange="pipSetF(\'sit\', this.value)">'+o('', 'Todas as situações', F.sit)
      + o('aguardando', '💬 Aguardando nossa resposta', F.sit) + o('esperando', '⏳ Esperando o cliente', F.sit) + o('respondeu', '↩️ Cliente respondeu', F.sit) + o('semconversa', 'Sem conversa', F.sit) + '</select>';
   h += '<select class="mini" style="'+st+'" title="Ordenar" onchange="pipSetF(\'ordem\', this.value)">'
-     + o('recentes', '↓ Chegada mais recente', F.ordem) + o('antigos', '↑ Chegada mais antiga', F.ordem) + o('ultima', 'Última mensagem', F.ordem) + o('aguardando', 'Esperando resposta há mais tempo', F.ordem) + '</select>';
+     + o('cliente', '↓ Cliente escreveu por último', F.ordem) + o('recentes', '↓ Chegada mais recente', F.ordem) + o('antigos', '↑ Chegada mais antiga', F.ordem) + o('ultima', 'Última mensagem (qualquer lado)', F.ordem) + o('aguardando', 'Esperando resposta há mais tempo', F.ordem) + '</select>';
   return h;
 }
 function pipChegadaMs(c){
@@ -4861,12 +4861,15 @@ function pipComparador(){
   var F = pipFiltrosCarregar();
   var ult = function(c){ var s = pipStatusDe(c.id); return (s && s.ultima) || Date.parse(c.ultimo_contato || c.criado_em || 0) || 0; };
   if(F.ordem === 'antigos') return function(a, b){ return pipChegadaMs(a) - pipChegadaMs(b); };
+  if(F.ordem === 'recentes') return function(a, b){ return pipChegadaMs(b) - pipChegadaMs(a); };
   if(F.ordem === 'ultima') return function(a, b){ return ult(b) - ult(a); };
   if(F.ordem === 'aguardando') return function(a, b){
     var pa = (pipStatusDe(a.id) || {}).pend || Infinity, pb = (pipStatusDe(b.id) || {}).pend || Infinity;
     return (pa - pb) || (pipChegadaMs(b) - pipChegadaMs(a));
   };
-  return function(a, b){ return pipChegadaMs(b) - pipChegadaMs(a); };
+  // v176 padrão: quem escreveu por último (mensagem do cliente) fica no topo; sem mensagem do cliente, vale a chegada
+  var cli = function(c){ var a = PIP.st && PIP.st[String(c.id)]; var t = a && a[4] ? Date.parse(a[4]) : 0; return Math.max(t || 0, pipChegadaMs(c)); };
+  return function(a, b){ return cli(b) - cli(a); };
 }
 function ligarFiltroPipeline(){
   var el = document.getElementById('fpip');
@@ -4934,7 +4937,7 @@ function minutosUteis(t0, t1){
 PIP.st = null; PIP.stEm = 0; PIP.stCarregando = false;
 async function pipCarregarStatus(forcar){
   if(PIP.stCarregando || !sb) return;
-  if(!forcar && PIP.st && (Date.now() - PIP.stEm) < 180000) return;
+  if(!forcar && PIP.st && (Date.now() - PIP.stEm) < 50000) return; // v176: 1 min (antes 3 min)
   PIP.stCarregando = true;
   var primeira = !PIP.st;
   try {
@@ -4942,7 +4945,7 @@ async function pipCarregarStatus(forcar){
     if(r && !r.error){
       var d = r.data; if(typeof d === 'string'){ try { d = JSON.parse(d); } catch(_){ d = {}; } }
       PIP.st = d || {}; PIP.stEm = Date.now();
-      if(state.tab === 'pipeline'){ if(primeira) renderAdiado(); else pipAtualizarRelogios(); }
+      if(state.tab === 'pipeline'){ if(primeira) renderAdiado(); else { pipAtualizarRelogios(); pipReordenarAoVivo(); } } // v176
     } else if(r && r.error){ console.warn('pipeline status:', r.error.message); }
   } catch(e){ console.warn('pipeline status:', e && e.message); }
   finally { PIP.stCarregando = false; }
@@ -4958,18 +4961,41 @@ function pipStatusMensagem(m){
   if(!cv || !cv.contato_id) return;
   var k = String(cv.contato_id), a = PIP.st[k];
   var ts = m.timestamp_msg || m.criado_em || new Date().toISOString();
-  if(!a || String(a[0]) !== String(m.conversa_id)) a = PIP.st[k] = [m.conversa_id, null, null, null];
+  if(!a || String(a[0]) !== String(m.conversa_id)) a = PIP.st[k] = [m.conversa_id, null, null, null, null, null];
   if(m.de_mim){
-    if(!m.origem || m.origem === 'humano'){ a[1] = null; a[3] = ts; }
-  } else if(!a[1]) a[1] = ts;
+    a[1] = null; // v176: qualquer mensagem enviada (pessoa, automação ou IA) responde o cliente
+    if(!m.origem || m.origem === 'humano'){ a[3] = ts; if(!a[5]) a[5] = ts; }
+  } else { if(!a[1]) a[1] = ts; a[4] = ts; PIP._subir = k; } // v176: cliente escreveu -> o cartão sobe
   a[2] = ts;
   pipAgendarAtualizacao();
 }
 function pipAgendarAtualizacao(){
   if(state.tab !== 'pipeline') return;
   clearTimeout(window._pipAtT);
-  window._pipAtT = setTimeout(function(){ try { pipAtualizarRelogios(); } catch(e){} }, 400);
+  window._pipAtT = setTimeout(function(){
+    try { pipAtualizarRelogios(); } catch(e){}
+    try { // v176: se o cartão de quem escreveu não está na tela (ex.: atrás do "Ver mais"), redesenha
+      var k = PIP._subir; PIP._subir = null;
+      if(k && !document.querySelector('.board .card[data-id="'+k+'"]')) renderAdiado(); else pipReordenarAoVivo();
+    } catch(e){}
+  }, 400);
 }
+// v176: reordena os cartões de cada coluna NA TELA (sem redesenhar: não perde a rolagem)
+function pipReordenarAoVivo(){
+  if(state.tab !== 'pipeline' || document.querySelector('.card.dragging')) return;
+  var cmp = pipComparador();
+  document.querySelectorAll('.board .col-body[data-etapa]').forEach(function(col){
+    var cards = Array.prototype.slice.call(col.querySelectorAll(':scope > .card[data-id]'));
+    if(cards.length < 2) return;
+    var itens = cards.map(function(el){ return { el: el, c: contatoDe(Number(el.dataset.id)) }; }).filter(function(x){ return x.c; });
+    var ord = itens.slice().sort(function(x, y){ return cmp(x.c, y.c); });
+    var mudou = ord.some(function(x, i){ return x.el !== itens[i].el; });
+    if(!mudou) return;
+    var ref = col.querySelector(':scope > .pip-mais');
+    ord.forEach(function(x){ col.insertBefore(x.el, ref); });
+  });
+}
+document.addEventListener('visibilitychange', function(){ try { if(!document.hidden && state.tab === 'pipeline') pipCarregarStatus(true); } catch(e){} });
 // --- quando o relógio do prazo começou para este cartão (null = não está correndo)
 function inicioRelogio(c, e){
   var modo = (e && e.prazo_modo) || 'coluna';
