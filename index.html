@@ -168,6 +168,28 @@ img{max-width:100%;display:block}
 
 .main{margin-left:var(--sidebar-w);flex:1;min-width:0;padding:30px 40px 48px;position:relative;z-index:2}
 
+/* ============ v178: FOLLOW-UP ============ */
+.fu-nav-badge{margin-left:auto;background:#f59e0b;color:#1a1300;border-radius:10px;font-size:11px;font-weight:700;padding:1px 7px}
+.fu-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.fu-tab{border:1px solid var(--line);background:transparent;color:inherit;border-radius:10px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer}
+.fu-tab.on{background:var(--grad-accent-soft,rgba(163,230,53,.15));border-color:rgba(163,230,53,.5);font-weight:600}
+.fu-tab small{opacity:.7;margin-left:4px}
+.fu-barra{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.fu-barra select,.fu-barra input{padding:7px 10px;border-radius:9px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:13px}
+.fu-sec{font-size:12.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:16px 0 8px;display:flex;align-items:center;gap:8px}
+.fu-sec::after{content:'';flex:1;height:1px;background:var(--line)}
+.fu-lista{display:grid;gap:8px}
+.fu-item{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--grad-panel);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center}
+.fu-item .nm{font-weight:600;font-size:14px} .fu-item .sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.fu-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.fu-pill{font-size:11.5px;border:1px solid var(--line);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.fu-pill.et{border-color:var(--c,var(--line))} .fu-pill.lim{background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.5);color:#fca5a5}
+.fu-pill.tent{background:rgba(59,130,246,.12);border-color:rgba(59,130,246,.4)} .fu-pill.cli{background:rgba(245,158,11,.15);border-color:rgba(245,158,11,.5)}
+.fu-acoes{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.fu-acoes .btn{font-size:12.5px;padding:6px 10px}
+.fu-resumo{width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:6px} .fu-resumo th{text-align:left;color:var(--muted);font-weight:500;padding:5px 6px;border-bottom:1px solid var(--line)} .fu-resumo td{padding:6px;border-bottom:1px solid var(--line)}
+@media (max-width:700px){ .fu-item{grid-template-columns:1fr} .fu-acoes{justify-content:flex-start} }
+
 /* ============ v177: RELATÓRIOS ============ */
 .rel-filtros{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
 .rel-filtros select,.rel-filtros input{padding:7px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg2,transparent);color:inherit;font:inherit;font-size:13px}
@@ -1488,6 +1510,7 @@ tr.row-arquivado .arq-tag{background:var(--accent2,#b7791f);color:#fff}
       <button class="nav-item" data-tab="conversas"><span class="ni"><svg class="icn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 1 1-3.2-6.4L21 4v6h-6"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg></span> Chat <span class="badge" id="badgeNaoLidas" style="display:none">0</span></button>
       <button class="nav-item" data-tab="meu_desempenho"><span class="ni"><svg class="icn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l3-3 3 2 5-6"/></svg></span> Meu Desempenho</button>
       <button class="nav-item" data-tab="pipeline"><span class="ni"><svg class="icn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v18M18 3v18M6 8h4v6H6zM14 6h4v10h-4z"/></svg></span> Pipeline</button>
+      <button class="nav-item" data-tab="followup"><span class="ni"><svg class="icn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></span> Follow-up <span id="navFuBadge" class="fu-nav-badge" style="display:none"></span></button>
       <button class="nav-item" data-tab="negocios"><span class="ni"><svg class="icn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><path d="M2 13h20"/></svg></span> Negócios</button>
       <button class="nav-item" data-tab="ia_kb"><span class="ni"><svg class="icn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a7 7 0 0 0-4 12.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3A7 7 0 0 0 12 2z"/><path d="M9 21h6"/></svg></span> IA · Conhecimento</button>
       <button class="nav-item" data-tab="ia_fluxos"><span class="ni"><svg class="icn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 6h6a4 4 0 0 1 4 4v0M7 18h6a4 4 0 0 0 4-4v0"/></svg></span> IA · Fluxos</button>
@@ -1552,9 +1575,9 @@ var INSTANCIA_PADRAO = 'teste';
 // NUNCA reutilizar um número já usado. Centralizado aqui — não espalhar números pelo código.
 // version.json (publicado junto) carrega o MESMO APP_BUILD para detectar o que está no servidor.
 // ============================================================
-var APP_VERSION  = 'v177';                      // rótulo curto exibido: "Prado Chat v128"
-var APP_BUILT_AT = '2026-12-08T16:00:00Z';      // data/hora de compilação (UTC)
-var APP_BUILD    = 'v177-20261208-160000';      // identificador único e crescente do build
+var APP_VERSION  = 'v178';                      // rótulo curto exibido: "Prado Chat v128"
+var APP_BUILT_AT = '2026-12-08T20:30:00Z';      // data/hora de compilação (UTC)
+var APP_BUILD    = 'v178-20261208-203000';      // identificador único e crescente do build
 var APP_PUBLICADO = null;                        // preenchido por verificarPublicacao() a partir de version.json
 // Site de TESTE (repositório Prado-CRM-teste): faixa fixa para ninguém confundir com o oficial. Inerte no site oficial.
 (function(){ try{ if(!/prado-crm-teste/i.test(location.pathname)) return;
@@ -3240,6 +3263,7 @@ function render(){
   if(state.tab==='inicio')     el.innerHTML = viewInicio();
   else if(state.tab==='gestao') el.innerHTML = viewGestorComercial();
   else if(state.tab==='relatorios') { el.innerHTML = viewRelatorios(); relCarregar(); } // v177
+  else if(state.tab==='followup') { el.innerHTML = viewFollowup(); fuCarregar(); } // v178
   else if(state.tab==='meu_desempenho') el.innerHTML = viewMeuDesempenho();
   else if(state.tab==='conversas')  {
     el.innerHTML = viewConversas(); ligarChatEvents();
@@ -3283,6 +3307,154 @@ function trocarTab(t){
   if(t==='gestao' && !ehComercial()){ t = 'conversas'; }
   if(t==='relatorios' && !ehComercial()){ t = 'conversas'; } // v177
   state.tab = t; render();
+}
+
+// ============================================================
+// v178: FOLLOW-UP — mostra os contatos esquecidos (24h+ sem nenhuma mensagem). Nunca envia nada sozinho.
+// ============================================================
+var FU = { faixa:'prioridade', vend:'', verTodos:false, busca:'', dados:null, carregando:false, mostrar:60, chave:'' };
+var FU_FAIXAS = [['prioridade','Prioridade','1 a 7 dias'],['atrasados','Atrasados','7 a 30 dias'],['repescagem','Repescagem','mais de 30 dias'],['adiados','Adiados','voltam na data']];
+function fuParado(h){ h = Number(h)||0; if(h < 48) return Math.round(h)+'h'; return Math.floor(h/24)+' dias'; }
+function fuDataHora(ts){ if(!ts) return '—'; var d = new Date(ts); return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
+function viewFollowup(){
+  var d = FU.dados, g = d && d.gestao, h = pheaderHtml('Follow-up');
+  h += '<div style="font-size:13px;color:var(--muted);margin:-6px 0 12px">Contatos sem nenhuma mensagem há '+((d&&d.cfg&&d.cfg.horas_entrada)||24)+'h ou mais. Ao enviar a mensagem pela conversa, o contato sai da lista e conta 1 tentativa. Nada é enviado automaticamente.'+(d && d.feitos_hoje!=null ? ' <b style="color:inherit">Follow-ups feitos hoje: '+d.feitos_hoje+'</b>' : '')+'</div>';
+  if(g) h += fuResumoHtml(d);
+  h += '<div class="fu-tabs">';
+  FU_FAIXAS.forEach(function(f){
+    var c = d && d.contagens && d.contagens[f[0]], n = c ? (g ? (FU.vend==='' ? c.todos : null) : c.meus) : null;
+    var extra = c && !g ? ' <small>+'+c.sem_dono+' sem dono</small>' : '';
+    h += '<button class="fu-tab'+(FU.faixa===f[0]?' on':'')+'" onclick="fuSet(\'faixa\',\''+f[0]+'\')" title="'+f[2]+'">'+f[1]+(n!=null?' <b>'+n+'</b>':'')+extra+'</button>';
+  });
+  h += '</div><div class="fu-barra">';
+  if(g){
+    h += '<select onchange="fuSet(\'vend\',this.value)"><option value="">Todos</option><option value="00000000-0000-0000-0000-000000000000"'+(FU.vend==='00000000-0000-0000-0000-000000000000'?' selected':'')+'>Sem dono</option>';
+    (state.usuarios||[]).filter(function(u){ return u.ativo!==false; }).forEach(function(u){ h += '<option value="'+esc(u.id)+'"'+(FU.vend===u.id?' selected':'')+'>'+esc(u.nome||u.email||'—')+'</option>'; });
+    h += '</select>';
+  }
+  h += '<input type="search" placeholder="Buscar nome ou telefone" value="'+esc(FU.busca)+'" oninput="FU.busca=this.value;fuRedesenharLista()" style="min-width:200px">';
+  h += '<button class="btn ghost" onclick="fuCarregar(true)">↻ Atualizar</button>';
+  if(g) h += '<button class="btn ghost" onclick="fuConfigAbrir()">⚙ Configurar</button>';
+  h += '</div><div id="fuLista">'+(d ? fuListaHtml() : '<div class="card-block" style="color:var(--muted)">Carregando…</div>')+'</div>';
+  return h;
+}
+function fuResumoHtml(d){
+  var rs = (d.resumo||[]).filter(function(r){ return r.prioridade||r.atrasados||r.repescagem||r.adiados||r.feitos_hoje||r.no_limite; });
+  if(!rs.length) return '';
+  var h = '<details class="rel-box" style="margin-bottom:12px" open><summary style="cursor:pointer;font-weight:600;font-size:14px">Resumo por vendedor</summary><div class="rel-wrap" style="margin-top:8px"><table class="fu-resumo"><tr><th>Vendedor</th><th>Prioridade</th><th>Atrasados</th><th>Repescagem</th><th>Adiados</th><th>No limite</th><th>Feitos hoje</th></tr>';
+  rs.forEach(function(r){ h += '<tr style="cursor:pointer" onclick="fuSet(\'vend\',\''+esc(r.uid)+'\')"><td><b>'+esc(r.nome)+'</b></td><td>'+r.prioridade+'</td><td>'+r.atrasados+'</td><td>'+r.repescagem+'</td><td>'+r.adiados+'</td><td'+(r.no_limite?' style="color:#ef4444"':'')+'>'+r.no_limite+'</td><td><b>'+r.feitos_hoje+'</b></td></tr>'; });
+  var c = d.contagens || {}, sd = function(f){ return (c[f]&&c[f].sem_dono)||0; };
+  h += '<tr style="cursor:pointer" onclick="fuSet(\'vend\',\'00000000-0000-0000-0000-000000000000\')"><td><b>Sem dono</b></td><td>'+sd('prioridade')+'</td><td>'+sd('atrasados')+'</td><td>'+sd('repescagem')+'</td><td>'+sd('adiados')+'</td><td>—</td><td>—</td></tr>';
+  return h + '</table></div></details>';
+}
+function fuItens(){
+  var d = FU.dados; if(!d) return [];
+  var q = (FU.busca||'').trim().toLowerCase(), qd = q.replace(/\D/g,'');
+  return (d.itens||[]).filter(function(x){
+    if(x.faixa !== FU.faixa) return false;
+    if(!q) return true;
+    return String(x.nome||'').toLowerCase().indexOf(q) >= 0 || (qd && String(x.telefone||'').replace(/\D/g,'').indexOf(qd) >= 0);
+  });
+}
+function fuItemHtml(x){
+  var d = FU.dados, lim = (d.cfg && d.cfg.limite_tentativas) || 5, noLimite = (x.tentativas||0) >= lim;
+  var h = '<div class="fu-item"><div style="min-width:0">';
+  h += '<div class="nm">'+esc(x.nome||x.telefone||'Sem nome')+'</div>';
+  h += '<div class="sub">'+esc(x.telefone||'')+(x.chip?' · chip '+esc(x.chip):'')+(x.cidade?' · '+esc(x.cidade):'')+' · '+(x.resp_nome?'Responsável: '+esc(x.resp_nome):'<b style="color:#f59e0b">Sem dono</b>')+'</div>';
+  h += '<div class="fu-pills">';
+  h += '<span class="fu-pill et" style="--c:'+esc(x.etapa_cor||'')+'">'+esc(x.etapa||'Sem etapa')+'</span>';
+  h += '<span class="fu-pill">Parado há '+fuParado(x.horas)+'</span>';
+  h += '<span class="fu-pill'+(x.ult_de_mim?'':' cli')+'">Última mensagem: '+(x.ult_de_mim?'nossa':'do cliente')+' em '+fuDataHora(x.ult_ts)+'</span>';
+  h += noLimite ? '<span class="fu-pill lim">Limite atingido ('+x.tentativas+' de '+lim+')</span>' : '<span class="fu-pill tent">Tentativa '+(x.tentativas||0)+' de '+lim+'</span>';
+  if(x.produto) h += '<span class="fu-pill">'+esc(x.produto)+'</span>';
+  if(x.faixa==='adiados' && x.adiado_ate) h += '<span class="fu-pill">Volta em '+fuDataHora(x.adiado_ate)+'</span>';
+  h += '</div></div><div class="fu-acoes">';
+  h += '<button class="btn" onclick="fuAbrir(\''+esc(String(x.conversa_id))+'\')">Abrir conversa</button>';
+  if(x.faixa==='adiados') h += '<button class="btn ghost" onclick="fuAdiar(\''+x.contato_id+'\',0)">Tirar do adiado</button>';
+  else h += '<select class="btn ghost" onchange="if(this.value)fuAdiar(\''+x.contato_id+'\',this.value);this.value=\'\'" title="Adiar"><option value="">Adiar…</option><option value="1">1 dia</option><option value="3">3 dias</option><option value="7">7 dias</option></select>';
+  h += '<button class="btn ghost" onclick="fuSemInteresse(\''+x.contato_id+'\')">Sem interesse</button>';
+  if(noLimite && d.gestao) h += '<button class="btn ghost" style="color:#ef4444" onclick="fuMoverLimite(\''+x.contato_id+'\')">Mover para SEM RESPOSTA</button>';
+  return h + '</div></div>';
+}
+function fuListaHtml(){
+  var d = FU.dados, its = fuItens(), h = '';
+  if(!its.length) return '<div class="card-block" style="color:var(--muted)">Nenhum contato nesta lista. 👏</div>';
+  if(d.gestao){
+    its.slice(0, FU.mostrar).forEach(function(x){ h += fuItemHtml(x); });
+    h = '<div class="fu-lista">'+h+'</div>';
+    if(its.length > FU.mostrar) h += '<div style="text-align:center;margin:12px 0"><button class="btn ghost" onclick="FU.mostrar+=60;fuRedesenharLista()">Mostrar mais ('+(its.length-FU.mostrar)+' restantes)</button></div>';
+    return h;
+  }
+  var meus = its.filter(function(x){ return x.meu; }), sd = its.filter(function(x){ return x.sem_dono; });
+  h += '<div class="fu-sec">Meus contatos · '+meus.length+'</div>';
+  h += meus.length ? '<div class="fu-lista">'+meus.slice(0, FU.mostrar).map(fuItemHtml).join('')+'</div>' : '<div class="card-block" style="color:var(--muted)">Você não tem follow-ups pendentes nesta lista. 👏</div>';
+  if(meus.length > FU.mostrar) h += '<div style="text-align:center;margin:10px 0"><button class="btn ghost" onclick="FU.mostrar+=60;fuRedesenharLista()">Mostrar mais ('+(meus.length-FU.mostrar)+')</button></div>';
+  var totSd = (d.contagens && d.contagens[FU.faixa] && d.contagens[FU.faixa].sem_dono) || 0;
+  h += '<div class="fu-sec">Sem dono · '+(FU.verTodos ? totSd : Math.min(sd.length, totSd)+' de '+totSd)+'</div>';
+  h += '<div style="font-size:12px;color:var(--muted);margin:-4px 0 8px">Ao enviar a mensagem, você vira o responsável pelo contato.</div>';
+  h += sd.length ? '<div class="fu-lista">'+sd.map(fuItemHtml).join('')+'</div>' : '<div class="card-block" style="color:var(--muted)">Nenhum contato sem dono nesta lista.</div>';
+  if(!FU.verTodos && totSd > sd.length) h += '<div style="text-align:center;margin:12px 0"><button class="btn ghost" onclick="FU.verTodos=true;fuCarregar(true)">Ver todos os sem dono ('+totSd+')</button></div>';
+  return h;
+}
+function fuRedesenharLista(){ var el = document.getElementById('fuLista'); if(el && FU.dados) el.innerHTML = fuListaHtml(); }
+function fuSet(k, v){ FU[k] = v; FU.mostrar = 60; if(k==='vend') fuCarregar(true); else render(); }
+function fuAtualizarBadge(){
+  var b = document.getElementById('navFuBadge'); if(!b) return;
+  var c = FU.dados && FU.dados.contagens && FU.dados.contagens.prioridade, n = c ? (FU.dados.gestao ? c.todos : c.meus) : 0;
+  b.textContent = n > 99 ? '99+' : String(n); b.style.display = n ? '' : 'none';
+}
+async function fuCarregar(forcar){
+  if(!sb) return;
+  var chave = FU.vend+'|'+FU.verTodos;
+  if(!forcar && FU.dados && FU.chave === chave && (Date.now() - (FU.em||0)) < 60000){ fuAtualizarBadge(); return; }
+  if(FU.carregando) return; FU.carregando = true;
+  var el = document.getElementById('fuLista'); if(el) el.style.opacity = '.55';
+  try {
+    var r = await sb.rpc('crm_followup_lista', { p_vendedor: FU.vend || null, p_ver_todos: !!FU.verTodos });
+    if(r.error) throw r.error;
+    FU.dados = (typeof r.data === 'string') ? JSON.parse(r.data) : r.data; FU.chave = chave; FU.em = Date.now();
+    fuAtualizarBadge();
+    if(state.tab === 'followup') render();
+  } catch(e){
+    if(el){ el.style.opacity = ''; el.innerHTML = '<div class="card-block" style="color:#ef4444">Não foi possível carregar o follow-up: '+esc(String((e&&e.message)||e))+'</div>'; }
+  } finally { FU.carregando = false; }
+}
+function fuAbrir(convId){ abrirConversaPorId(convId); }
+async function fuAcao(rpc, args, ok){
+  try { var r = await sb.rpc(rpc, args); if(r.error) throw r.error; toast(ok); fuCarregar(true); }
+  catch(e){ var m = String((e&&e.message)||e); toast(m.indexOf('sem_permissao')>=0 ? 'Você não tem permissão para isso' : (m.indexOf('limite_nao_atingido')>=0 ? 'Este contato ainda não atingiu o limite' : 'Não deu certo: '+m)); }
+}
+function fuAdiar(ct, dias){ dias = parseInt(dias,10)||0; fuAcao('crm_followup_adiar', { p_contato: Number(ct), p_dias: dias }, dias ? 'Adiado por '+dias+(dias>1?' dias':' dia') : 'Voltou para a lista'); }
+function fuSemInteresse(ct){
+  var h = '<h2>Sem interesse</h2>';
+  h += '<label style="font-size:13px;color:var(--muted)">Mover para</label><select id="fuDest" style="width:100%;margin:4px 0 10px;padding:8px;border-radius:8px"><option value="sem_resposta">SEM RESPOSTA</option><option value="desqualificado">DESQUALIFICADO</option></select>';
+  h += '<label style="font-size:13px;color:var(--muted)">Motivo *</label><textarea id="fuMot" rows="3" style="width:100%;margin-top:4px;padding:8px;border-radius:8px" placeholder="Ex.: comprou em outro lugar"></textarea>';
+  h += '<div class="modal-actions"><button class="btn ghost" onclick="fecharModal()">Cancelar</button><button class="btn" onclick="fuSemInteresseOk(\''+ct+'\')">Confirmar</button></div>';
+  abrirModal(h); setTimeout(function(){ var t = document.getElementById('fuMot'); if(t) t.focus(); }, 50);
+}
+function fuSemInteresseOk(ct){
+  var mot = (document.getElementById('fuMot')||{}).value || '', dest = (document.getElementById('fuDest')||{}).value || 'sem_resposta';
+  if(!mot.trim()){ toast('Escreva o motivo'); return; }
+  fecharModal();
+  fuAcao('crm_followup_sem_interesse', { p_contato: Number(ct), p_destino: dest, p_motivo: mot.trim() }, 'Contato movido para '+(dest==='desqualificado'?'DESQUALIFICADO':'SEM RESPOSTA'));
+}
+function fuMoverLimite(ct){ if(confirm('Mover este contato para SEM RESPOSTA? Ele atingiu o limite de tentativas.')) fuAcao('crm_followup_mover_limite', { p_contato: Number(ct) }, 'Contato movido para SEM RESPOSTA'); }
+function fuConfigAbrir(){
+  var c = (FU.dados && FU.dados.cfg) || {};
+  var campo = function(id, l, v, min, max){ return '<label style="display:block;font-size:13px;color:var(--muted);margin-top:8px">'+l+'</label><input id="'+id+'" type="number" min="'+min+'" max="'+max+'" value="'+v+'" style="width:100%;padding:8px;border-radius:8px;margin-top:3px">'; };
+  var h = '<h2>Configurar follow-up</h2>';
+  h += campo('fuCH','Horas sem nenhuma mensagem para entrar na lista', c.horas_entrada||24, 1, 720);
+  h += campo('fuCR','Dias parado para ir para Repescagem', c.dias_repescagem||30, 8, 365);
+  h += campo('fuCL','Limite de tentativas', c.limite_tentativas||5, 1, 30);
+  h += campo('fuCS','Quantos contatos sem dono mostrar ao vendedor', c.qtd_sem_dono!=null?c.qtd_sem_dono:20, 0, 200);
+  h += '<div class="modal-actions"><button class="btn ghost" onclick="fecharModal()">Cancelar</button><button class="btn" onclick="fuConfigSalvar()">Salvar</button></div>';
+  abrirModal(h);
+}
+async function fuConfigSalvar(){
+  var v = function(id){ return parseInt((document.getElementById(id)||{}).value, 10); };
+  var args = { p_horas: v('fuCH'), p_dias_repescagem: v('fuCR'), p_limite: v('fuCL'), p_qtd_sem_dono: v('fuCS') };
+  try { var r = await sb.rpc('crm_followup_config_salvar', args); if(r.error) throw r.error; fecharModal(); toast('Configuração salva'); fuCarregar(true); }
+  catch(e){ var s = String((e&&e.message)||e); toast(s.indexOf('valores_invalidos')>=0 ? 'Confira os valores: horas 1–720, repescagem 8–365 dias, limite 1–30, sem dono 0–200' : 'Não foi possível salvar: '+s); }
 }
 
 // ============================================================
@@ -20586,6 +20758,9 @@ async function confirmarAtribuicao(convId, modo){
 
 function filtrarResp(v){ state.filtroResp = v; renderListaConversasFiltro(); } // .53: reaproveita itens
 
+// v178: contador do Follow-up no menu (atualiza a cada 5 min, sem abrir a aba)
+setTimeout(function(){ try { if(state.bootReady && sb) fuCarregar(); } catch(e){} }, 6000);
+setInterval(function(){ try { if(state.bootReady && sb && !document.hidden && state.tab !== 'followup') fuCarregar(true); } catch(e){} }, 300000);
 function aplicarPermissoes(){
   // OS-025: gating por PAPEL (defesa no servidor é feita por RLS/RPCs; aqui é só a navegação).
   var admin = souAdmin(), gestor = souGestor();
