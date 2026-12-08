@@ -1577,7 +1577,7 @@ var INSTANCIA_PADRAO = 'teste';
 // ============================================================
 var APP_VERSION  = 'v179';                      // rótulo curto exibido: "Prado Chat v128"
 var APP_BUILT_AT = '2026-12-08T22:30:00Z';      // data/hora de compilação (UTC)
-var APP_BUILD    = 'v179-20261208-231500';      // identificador único e crescente do build
+var APP_BUILD    = 'v179-20261208-233000';      // identificador único e crescente do build
 var APP_PUBLICADO = null;                        // preenchido por verificarPublicacao() a partir de version.json
 // Site de TESTE (repositório Prado-CRM-teste): faixa fixa para ninguém confundir com o oficial. Inerte no site oficial.
 (function(){ try{ if(!/prado-crm-teste/i.test(location.pathname)) return;
@@ -3631,7 +3631,7 @@ function relCorpoHtml(d){ // v179: 4 seções — Atendimento, Funil, Resultado,
   }
   h += '</div>';
   // ---- FUNIL ----
-  h += sec('Funil', 'cada etapa conta os leads do período');
+  h += sec('Funil', 'leads e atendidos: quem chegou no período · demais etapas: o que aconteceu no período (inclui leads antigos)');
   var fl = f.leads || 0;
   h += '<div class="rel-box" style="margin-bottom:14px">';
   h += barra('Leads', f.leads, fl, '#3b82f6');
@@ -3641,7 +3641,7 @@ function relCorpoHtml(d){ // v179: 4 seções — Atendimento, Funil, Resultado,
   h += barra('Proposta enviada', f.propostas, fl, '#eab308', pc(f.propostas, fl));
   h += barra('Agendaram visita/entrega', f.agendaram, fl, '#f97316', pc(f.agendaram, fl));
   h += barra('Vendas', f.vendas, fl, '#16a34a', pc(f.vendas, fl));
-  h += '<div style="font-size:11.5px;color:var(--muted);margin-top:6px">O funil acompanha os leads que <b>chegaram</b> no período. Catálogo conta a partir de 08/12/2026 (envios pelo botão de catálogo).</div></div>';
+  h += '<div style="font-size:11.5px;color:var(--muted);margin-top:6px">Qualificados, catálogo, proposta, agendamento e vendas contam pela <b>data em que aconteceram</b>, mesmo para leads que chegaram antes. Catálogo conta a partir de 08/12/2026 (envios pelo botão de catálogo).</div></div>';
   h += '<div class="rel-cards">';
   h += card('Catálogos enviados no período', relNum(c.catalogo_contatos), relNum(c.catalogo_envios)+' produto(s) enviados · inclui leads antigos', '', 'Conta pela data do envio, mesmo que o lead tenha chegado antes do período');
   h += card('Agendamentos no período', relNum((c.agend_visita||0)+(c.agend_entrega||0)), relNum(c.agend_visita)+' visita(s) · '+relNum(c.agend_entrega)+' entrega(s)');
