@@ -1593,6 +1593,7 @@ var APP_CHANGELOG = [
     'Ficha da loja: cidade sede, cidades atendidas, telefone, endereço, responsável, horário, cor, chips de WhatsApp e gestores comerciais.',
     'Renomear uma loja atualiza contatos, chips, cidades, mensagens prontas, IA, agenda, escopo dos gestores e estoque.',
     'Loja desativada some das listas e filtros, mas o histórico fica. Excluir só é possível com a loja vazia.',
+    'Loja pode ficar ativa só no Analytics (fora do CRM): botão “Tirar do CRM” / “Mostrar no CRM”.',
     'A lista de negócios do CRM agora vem do cadastro de lojas (antes era fixa no código).'
   ]},
   { versao:'v166', data:'2026-12-01T19:30:00Z', itens:[
@@ -12088,14 +12089,15 @@ function cidRedesenharTela(){
 var LJ = { escopo: [], log: [] };
 function lojasOrdenadas(){
   return (state.lojas||[]).filter(function(l){ return l && l.nome; }).slice().sort(function(a,b){
-    var aa = a.ativo===false ? 1 : 0, bb = b.ativo===false ? 1 : 0;
+    var aa = lojaGrupo(a), bb = lojaGrupo(b);
     if(aa !== bb) return aa - bb;
     return ((Number(a.ordem)||999) - (Number(b.ordem)||999)) || String(a.nome).localeCompare(String(b.nome));
   });
 }
+function lojaGrupo(l){ return l.ativo===false ? 2 : (l.no_crm===false ? 1 : 0); } // 0 no CRM · 1 só no Analytics · 2 desativada
 function lojaPorId(id){ var l = state.lojas||[]; for(var i=0;i<l.length;i++){ if(String(l[i].id)===String(id)) return l[i]; } return null; }
 function lojasAplicarNegocios(){
-  var ativas = lojasOrdenadas().filter(function(l){ return l.ativo !== false; });
+  var ativas = lojasOrdenadas().filter(function(l){ return l.ativo !== false && l.no_crm !== false; }); // v181: desativada ou fora do CRM não entra
   if(!ativas.length) return; // leitura falhou: fica a lista inicial
   NEGOCIOS.length = 0;
   ativas.forEach(function(l){ NEGOCIOS.push(String(l.nome)); });
@@ -12121,12 +12123,13 @@ function lojaErroTxt(e){
 function abrirLojasAdmin(){
   if(!souAdmin()){ toast('Só administradores'); return; }
   var h = '<h2>Lojas</h2>';
-  h += '<p class="muted" style="font-size:12.5px;line-height:1.5;margin:-4px 0 12px">Cada loja é também um negócio do CRM, com o mesmo nome, e aparece no Analytics. Loja desativada some das listas e dos filtros, mas o histórico de conversas, vendas e estoque fica guardado.</p>';
+  h += '<p class="muted" style="font-size:12.5px;line-height:1.5;margin:-4px 0 12px">Cada loja é também um negócio do CRM, com o mesmo nome, e aparece no Analytics. Loja “fora do CRM” existe só no Analytics. Loja desativada some dos dois, mas o histórico de conversas, vendas e estoque fica guardado.</p>';
   var l = lojasOrdenadas();
   if(!l.length) h += '<p class="muted">Nenhuma loja cadastrada.</p>';
-  var cabInativas = false;
+  var grupoAtual = 0, titulos = ['', 'Só no Analytics (fora do CRM)', 'Desativadas'];
   l.forEach(function(x){
-    if(x.ativo === false && !cabInativas){ cabInativas = true; h += '<div class="muted" style="font-size:11.5px;font-weight:700;margin:12px 0 6px;text-transform:uppercase;letter-spacing:.04em">Desativadas</div>'; }
+    var g = lojaGrupo(x);
+    if(g !== grupoAtual){ grupoAtual = g; h += '<div class="muted" style="font-size:11.5px;font-weight:700;margin:12px 0 6px;text-transform:uppercase;letter-spacing:.04em">'+titulos[g]+'</div>'; }
     var det = [];
     if(x.cidade) det.push(x.cidade);
     var nc = (LC.lista||[]).filter(function(r){ return String(r.loja_id)===String(x.id); }).length;
@@ -12134,8 +12137,8 @@ function abrirLojasAdmin(){
     var nchip = (state.conexoes||[]).filter(function(c){ return Array.isArray(c.negocios) && c.negocios.indexOf(x.nome) >= 0; }).length;
     if(nchip) det.push(nchip + (nchip===1?' chip':' chips'));
     if(x.fone && x.fone !== '-') det.push(x.fone);
-    h += '<div class="cid-adm-item"'+(x.ativo===false?' style="opacity:.6"':'')+'><span class="sw" style="background:'+esc(x.cor||'#7c3aed')+'"></span>';
-    h += '<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:13.5px">'+esc(x.nome)+(x.ativo===false?' <span class="muted" style="font-weight:500;font-size:11.5px">· desativada</span>':'')+'</div>';
+    h += '<div class="cid-adm-item"'+(g?' style="opacity:.6"':'')+'><span class="sw" style="background:'+esc(x.cor||'#7c3aed')+'"></span>';
+    h += '<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:13.5px">'+esc(x.nome)+(g===2?' <span class="muted" style="font-weight:500;font-size:11.5px">· desativada</span>':(g===1?' <span class="muted" style="font-weight:500;font-size:11.5px">· fora do CRM</span>':''))+'</div>';
     h += '<div class="muted" style="font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(det.join(' · ')||'—')+'</div></div>';
     h += '<button class="btn sm ghost" onclick="editarLojaAdmin('+JSON.stringify(String(x.id)).replace(/"/g,'&quot;')+')">Editar</button></div>';
   });
@@ -12189,7 +12192,7 @@ async function editarLojaAdmin(id){
     h += '</div></div>';
   }
   if(LJ.log.length){
-    var acoes = { criou:'Criou', editou:'Editou', desativou:'Desativou', reativou:'Reativou', nome_unico:'Nome unificado', excluiu:'Excluiu' };
+    var acoes = { criou:'Criou', editou:'Editou', desativou:'Desativou', reativou:'Reativou', nome_unico:'Nome unificado', excluiu:'Excluiu', mostrou_crm:'Colocou no CRM', ocultou_crm:'Tirou do CRM' };
     h += '<details style="margin:6px 0 10px"><summary style="cursor:pointer;font-size:12.5px;font-weight:600">Histórico</summary><div style="font-size:12px;margin-top:6px">';
     LJ.log.forEach(function(g){
       var u = g.user_id && state.usuariosById ? state.usuariosById[g.user_id] : null;
@@ -12204,6 +12207,8 @@ async function editarLojaAdmin(id){
   h += '<div class="modal-actions" style="flex-wrap:wrap"><button class="btn ghost" onclick="abrirLojasAdmin()">Voltar</button>';
   if(x){
     h += '<button class="btn ghost" onclick="lojaExcluirAdmin('+idJs+')">Excluir</button>';
+    if(x.ativo !== false) h += x.no_crm===false ? '<button class="btn ghost" onclick="lojaCrmAdmin('+idJs+', true)">Mostrar no CRM</button>'
+                                               : '<button class="btn ghost" onclick="lojaCrmAdmin('+idJs+', false)">Tirar do CRM</button>';
     h += x.ativo===false ? '<button class="btn ghost" onclick="lojaAtivarAdmin('+idJs+', true)">Reativar</button>'
                          : '<button class="btn ghost" onclick="lojaAtivarAdmin('+idJs+', false)">Desativar</button>';
   }
@@ -12249,6 +12254,19 @@ async function lojaAtivarAdmin(id, ativo){
   if(r && r.error){ toast(lojaErroTxt(r.error)); console.error(r.error); return; }
   await lojasRecarregar();
   toast(ativo ? 'Loja reativada ✓' : 'Loja desativada');
+  abrirLojasAdmin();
+}
+async function lojaCrmAdmin(id, mostrar){
+  if(!souAdmin()) return;
+  var x = lojaPorId(id); if(!x) return;
+  if(!mostrar){
+    var nchip = (state.conexoes||[]).filter(function(c){ return Array.isArray(c.negocios) && c.negocios.indexOf(x.nome) >= 0; }).length;
+    if(!confirm('Tirar “'+x.nome+'” do CRM?\n\nEla continua ativa no Analytics, mas some das listas e filtros do CRM.'+(nchip?'\n\nAtenção: '+nchip+(nchip===1?' chip ainda está ligado':' chips ainda estão ligados')+' a ela.':''))) return;
+  }
+  var r; try { r = await sb.rpc('loja_crm', { p_id: Number(id), p_mostrar: !!mostrar }); } catch(e){ r = { error: e }; }
+  if(r && r.error){ toast(lojaErroTxt(r.error)); console.error(r.error); return; }
+  await lojasRecarregar();
+  toast(mostrar ? 'Loja aparece no CRM ✓' : 'Loja fora do CRM');
   abrirLojasAdmin();
 }
 async function lojaExcluirAdmin(id){
