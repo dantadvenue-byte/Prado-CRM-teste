@@ -1575,9 +1575,9 @@ var INSTANCIA_PADRAO = 'teste';
 // NUNCA reutilizar um número já usado. Centralizado aqui — não espalhar números pelo código.
 // version.json (publicado junto) carrega o MESMO APP_BUILD para detectar o que está no servidor.
 // ============================================================
-var APP_VERSION  = 'v180';                      // rótulo curto exibido: "Prado Chat v128"
-var APP_BUILT_AT = '2026-12-08T22:20:00Z';      // data/hora de compilação (UTC)
-var APP_BUILD    = 'v180-20261208-222000';      // identificador único e crescente do build
+var APP_VERSION  = 'v181';                      // rótulo curto exibido: "Prado Chat v128"
+var APP_BUILT_AT = '2026-12-11T19:30:00Z';      // data/hora de compilação (UTC)
+var APP_BUILD    = 'v181-20261211-193000';      // identificador único e crescente do build
 var APP_PUBLICADO = null;                        // preenchido por verificarPublicacao() a partir de version.json
 // Site de TESTE (repositório Prado-CRM-teste): faixa fixa para ninguém confundir com o oficial. Inerte no site oficial.
 (function(){ try{ if(!/prado-crm-teste/i.test(location.pathname)) return;
@@ -1588,6 +1588,13 @@ var APP_PUBLICADO = null;                        // preenchido por verificarPubl
 }catch(e){} })();
 // Histórico de alterações (mais recente primeiro). NUNCA renumerar entradas antigas; só adicionar no topo.
 var APP_CHANGELOG = [
+  { versao:'v181', data:'2026-12-11T19:30:00Z', itens:[
+    'Lojas (só admin, no Menu): criar, editar, desativar e excluir lojas. A loja criada aqui aparece também no Analytics, com o mesmo nome.',
+    'Ficha da loja: cidade sede, cidades atendidas, telefone, endereço, responsável, horário, cor, chips de WhatsApp e gestores comerciais.',
+    'Renomear uma loja atualiza contatos, chips, cidades, mensagens prontas, IA, agenda, escopo dos gestores e estoque.',
+    'Loja desativada some das listas e filtros, mas o histórico fica. Excluir só é possível com a loja vazia.',
+    'A lista de negócios do CRM agora vem do cadastro de lojas (antes era fixa no código).'
+  ]},
   { versao:'v166', data:'2026-12-01T19:30:00Z', itens:[
     'Registrar venda (admin e gestor): escolhe produto, cor/variação e cidade do estoque, caixa e pagamento; mostra o estoque real, baixa o estoque na hora e a venda entra nas vendas e no caixa do Analytics.',
     'Produtos e estoque: a tela se atualiza sozinha quando o estoque muda no Analytics ou por outra pessoa.'
@@ -2135,7 +2142,9 @@ var state = {
   iaFluxos:[], iaFluxEdit:null,       // Construtor de Fluxos de Atendimento (Etapa 3 — config)
   iaLab:{ fluxoId:null, sessao:[], _h:false } // Laboratório de Testes (Etapa 1 — simulação)
 };
-var NEGOCIOS = ['Motos STM','Motos Belém','Motos ITB','Carros','Starlink','Gold Mine','Brikes','Scooters Manaus'];
+var NEGOCIOS = ['Motos STM','Motos Belém','Motos ITB','Carros','Starlink','Gold Mine','Brikes','Scooters Manaus']; // v181: lista inicial; no boot vem das lojas ativas (lojasAplicarNegocios)
+// v181: opções de negócio para um campo que já tem valor (loja desativada continua aparecendo no registro antigo)
+function negOpcoes(atual){ var l = NEGOCIOS.slice(); if(atual && l.indexOf(atual) < 0) l.push(atual); return l; }
 var ORIGENS  = ['Facebook','Instagram','WhatsApp','Indicação','Loja física','Outro'];
 var ETAPAS_PADRAO = [
   ['Novo lead','#38bdf8'],['Contato feito','#a3e635'],['Qualificado','#10b981'],
@@ -2615,6 +2624,7 @@ async function carregarTudo(){
   state.tarefas         = _res[4];
   state.produtos        = _res[5];
   state.lojas           = _res[6];
+  try { lojasAplicarNegocios(); } catch(e){ console.warn('lojasAplicarNegocios', e); } // v181
   state.vendas          = _res[7];
   state.contatoProdutos = _res[8];
   state.automacoes      = _res[9];
@@ -9295,9 +9305,10 @@ function editarPronta(id){
   h += '<div class="field"><label>Negócios que usam esta pronta</label>';
   h += '<div class="chip-negocios" id="pNegChips">';
   h += '<label class="chip-check chip-geral"><input type="checkbox" data-neg="Geral" '+(negsAtuais.indexOf('Geral')>=0?'checked':'')+' onchange="prontaGeralToggle(this)"> Geral (todos)</label>';
-  for(var i=0;i<NEGOCIOS.length;i++){
-    var checked = negsAtuais.indexOf(NEGOCIOS[i]) >= 0 ? 'checked' : '';
-    h += '<label class="chip-check"><input type="checkbox" data-neg="'+esc(NEGOCIOS[i])+'" '+checked+' onchange="prontaEspecificoToggle()"> '+esc(NEGOCIOS[i])+'</label>';
+  var _negsP = NEGOCIOS.concat((negsAtuais||[]).filter(function(n){ return n && n!=='Geral' && NEGOCIOS.indexOf(n)<0; })); // v181: loja desativada não some da mensagem
+  for(var i=0;i<_negsP.length;i++){
+    var checked = negsAtuais.indexOf(_negsP[i]) >= 0 ? 'checked' : '';
+    h += '<label class="chip-check"><input type="checkbox" data-neg="'+esc(_negsP[i])+'" '+checked+' onchange="prontaEspecificoToggle()"> '+esc(_negsP[i])+'</label>';
   }
   h += '</div>';
   h += '<div class="varhint">Marque um ou mais. "Geral" = aparece pra qualquer negócio.</div>';
@@ -11999,7 +12010,7 @@ function editarCidadeAdmin(id){
   h += '<div class="row2"><div class="field"><label>DDDs</label><input id="cid_ddds" value="'+esc((c.ddds||[]).join(', '))+'" placeholder="Ex.: 93"></div>';
   h += '<div class="field"><label>Apelidos</label><input id="cid_apelidos" value="'+esc((c.apelidos||[]).join(', '))+'" placeholder="Ex.: STM"></div></div>';
   h += '<div class="field"><label>Negócios desta cidade</label><div class="cid-checks">';
-  (typeof NEGOCIOS!=='undefined'?NEGOCIOS:[]).forEach(function(n, i){ h += '<label><input type="checkbox" class="cid_neg" value="'+esc(n)+'"'+((c.negocios||[]).indexOf(n)>=0?' checked':'')+'> '+esc(n)+'</label>'; });
+  NEGOCIOS.concat((c.negocios||[]).filter(function(n){ return NEGOCIOS.indexOf(n)<0; })).forEach(function(n, i){ h += '<label><input type="checkbox" class="cid_neg" value="'+esc(n)+'"'+((c.negocios||[]).indexOf(n)>=0?' checked':'')+'> '+esc(n)+'</label>'; });
   h += '</div></div>';
   h += '<div class="field"><label>Chips desta cidade</label><div class="cid-checks">';
   (state.conexoes||[]).forEach(function(cx){ h += '<label><input type="checkbox" class="cid_chip" value="'+esc(cx.instancia)+'"'+((c.instancias||[]).indexOf(cx.instancia)>=0?' checked':'')+'> '+esc(cx.nome_display||cx.instancia)+'</label>'; });
@@ -12069,6 +12080,196 @@ async function excluirCidadeAdmin(id){
 function cidRedesenharTela(){
   try { if(state.tab==='conversas'){ renderListaConversas(); if(state.conversaAtiva){ var b=document.getElementById('cidBadgeHeader'); if(b) b.outerHTML = cidadeBadgeConvHtml(state.conversaAtiva, true); atualizarAvisoCidade(state.conversaAtiva); } } else render(); } catch(e){}
 }
+// LOJAS-INICIO (v181) ========================================================
+// Cadastro único de lojas (só admin). A loja mora em public.lojas (a mesma do Analytics) e o
+// nome dela É o negócio do CRM. Tudo é gravado pelas funções do banco loja_salvar / loja_ativar /
+// loja_excluir / loja_uso, que conferem se quem chama é admin e mantêm o espelho no CRM
+// (crm_negocio_loja, cidades, chips e escopo dos gestores) e renomeiam em cascata.
+var LJ = { escopo: [], log: [] };
+function lojasOrdenadas(){
+  return (state.lojas||[]).filter(function(l){ return l && l.nome; }).slice().sort(function(a,b){
+    var aa = a.ativo===false ? 1 : 0, bb = b.ativo===false ? 1 : 0;
+    if(aa !== bb) return aa - bb;
+    return ((Number(a.ordem)||999) - (Number(b.ordem)||999)) || String(a.nome).localeCompare(String(b.nome));
+  });
+}
+function lojaPorId(id){ var l = state.lojas||[]; for(var i=0;i<l.length;i++){ if(String(l[i].id)===String(id)) return l[i]; } return null; }
+function lojasAplicarNegocios(){
+  var ativas = lojasOrdenadas().filter(function(l){ return l.ativo !== false; });
+  if(!ativas.length) return; // leitura falhou: fica a lista inicial
+  NEGOCIOS.length = 0;
+  ativas.forEach(function(l){ NEGOCIOS.push(String(l.nome)); });
+  try { lojasOrdenadas().forEach(function(l){ if(l.cidade) MAPA_NEGOCIO_CIDADE[l.nome] = l.cidade; }); } catch(e){}
+}
+async function lojasRecarregar(){
+  try { state.lojas = await _lerAnalytics('lojas'); } catch(e){}
+  lojasAplicarNegocios();
+  try { NL.carregado = false; await nlCarregar(); } catch(e){}
+  try { LC.carregado = false; await lcCarregar(); } catch(e){}
+  try { await carregarCidades(); } catch(e){}
+  try { var cx = await _ler('crm_conexoes', {order:{col:'ordem', asc:true}}); if(cx && cx.length) state.conexoes = cx; } catch(e){}
+}
+function lojaErroTxt(e){
+  var m = String((e && (e.message || e.details)) || e || '');
+  if(m.indexOf('nome_duplicado') >= 0) return 'Já existe uma loja com esse nome.';
+  if(m.indexOf('nome_reservado') >= 0) return 'Esse nome é reservado pelo sistema. Escolha outro.';
+  if(m.indexOf('nome_obrigatorio') >= 0) return 'Informe o nome da loja.';
+  if(m.indexOf('sem_permissao') >= 0) return 'Só o administrador pode mexer nas lojas.';
+  if(m.indexOf('loja_inexistente') >= 0) return 'Essa loja não existe mais. Atualize a tela.';
+  return 'Erro: ' + m.slice(0, 160);
+}
+function abrirLojasAdmin(){
+  if(!souAdmin()){ toast('Só administradores'); return; }
+  var h = '<h2>Lojas</h2>';
+  h += '<p class="muted" style="font-size:12.5px;line-height:1.5;margin:-4px 0 12px">Cada loja é também um negócio do CRM, com o mesmo nome, e aparece no Analytics. Loja desativada some das listas e dos filtros, mas o histórico de conversas, vendas e estoque fica guardado.</p>';
+  var l = lojasOrdenadas();
+  if(!l.length) h += '<p class="muted">Nenhuma loja cadastrada.</p>';
+  var cabInativas = false;
+  l.forEach(function(x){
+    if(x.ativo === false && !cabInativas){ cabInativas = true; h += '<div class="muted" style="font-size:11.5px;font-weight:700;margin:12px 0 6px;text-transform:uppercase;letter-spacing:.04em">Desativadas</div>'; }
+    var det = [];
+    if(x.cidade) det.push(x.cidade);
+    var nc = (LC.lista||[]).filter(function(r){ return String(r.loja_id)===String(x.id); }).length;
+    if(nc) det.push(nc + (nc===1?' cidade atendida':' cidades atendidas'));
+    var nchip = (state.conexoes||[]).filter(function(c){ return Array.isArray(c.negocios) && c.negocios.indexOf(x.nome) >= 0; }).length;
+    if(nchip) det.push(nchip + (nchip===1?' chip':' chips'));
+    if(x.fone && x.fone !== '-') det.push(x.fone);
+    h += '<div class="cid-adm-item"'+(x.ativo===false?' style="opacity:.6"':'')+'><span class="sw" style="background:'+esc(x.cor||'#7c3aed')+'"></span>';
+    h += '<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:13.5px">'+esc(x.nome)+(x.ativo===false?' <span class="muted" style="font-weight:500;font-size:11.5px">· desativada</span>':'')+'</div>';
+    h += '<div class="muted" style="font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(det.join(' · ')||'—')+'</div></div>';
+    h += '<button class="btn sm ghost" onclick="editarLojaAdmin('+JSON.stringify(String(x.id)).replace(/"/g,'&quot;')+')">Editar</button></div>';
+  });
+  h += '<div class="modal-actions"><button class="btn ghost" onclick="fecharModal()">Fechar</button><button class="btn" onclick="editarLojaAdmin(\'\')">+ Nova loja</button></div>';
+  abrirModal(h);
+  if(!LC.carregado) lcCarregar().then(function(){}).catch(function(){});
+}
+function lojaPaletaEscolher(cor){
+  var i = document.getElementById('lj_cor'); if(i) i.value = cor;
+  document.querySelectorAll('#lj_paleta button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-cor')===cor); });
+}
+async function editarLojaAdmin(id){
+  if(!souAdmin()) return;
+  var x = id ? lojaPorId(id) : null;
+  if(id && !x){ toast('Loja não encontrada'); return; }
+  if(!LC.carregado){ try { await lcCarregar(); } catch(e){} }
+  LJ.escopo = []; LJ.log = [];
+  if(x){
+    try { var re = await sb.from('crm_gestor_escopo').select('gestor_user_id').eq('loja_negocio', x.nome).is('vendedor_user_id', null); if(!re.error) LJ.escopo = (re.data||[]).map(function(r){ return String(r.gestor_user_id); }); } catch(e){}
+    try { var rl = await sb.from('lojas_log').select('acao,em,user_id,detalhe').eq('loja_id', Number(x.id)).order('em', {ascending:false}).limit(8); if(!rl.error) LJ.log = rl.data || []; } catch(e){}
+  }
+  var c = x || { id:'', nome:'', cidade:'', fone:'', endereco:'', responsavel:'', horario:'', cor:'', ativo:true };
+  var cor = c.cor || (typeof CID_PALETA!=='undefined' ? CID_PALETA[0] : '#7c3aed');
+  var cids = (typeof cidAtivas==='function' ? cidAtivas() : (state.cidades||[]));
+  var sede = cids.find(function(k){ return k.nome === c.cidade; }) || (state.cidades||[]).find(function(k){ return k.nome === c.cidade; });
+  var atendidas = (LC.lista||[]).filter(function(r){ return String(r.loja_id)===String(c.id); }).map(function(r){ return String(r.cidade_id); });
+  var h = '<h2>'+(x?'Editar loja':'Nova loja')+'</h2>';
+  h += '<div class="field"><label>Nome*</label><input id="lj_nome" value="'+esc(c.nome)+'" placeholder="Ex.: Motos Altamira"><div class="varhint">É o nome que aparece no CRM (negócio) e no Analytics.</div></div>';
+  h += '<div class="row2"><div class="field"><label>Cidade sede</label><select id="lj_sede"><option value="">— sem cidade —</option>';
+  cids.forEach(function(k){ h += '<option value="'+Number(k.id)+'"'+(sede && Number(sede.id)===Number(k.id)?' selected':'')+'>'+esc(k.nome)+'</option>'; });
+  if(c.cidade && !sede) h += '<option value="" selected>'+esc(c.cidade)+' (não cadastrada)</option>';
+  h += '</select></div>';
+  h += '<div class="field"><label>Telefone</label><input id="lj_fone" value="'+esc(c.fone==='-'?'':(c.fone||''))+'" placeholder="(93) 99999-9999"></div></div>';
+  h += '<div class="field"><label>Endereço</label><input id="lj_end" value="'+esc(c.endereco||'')+'" placeholder="Rua, número, bairro"></div>';
+  h += '<div class="row2"><div class="field"><label>Responsável</label><input id="lj_resp" value="'+esc(c.responsavel||'')+'" placeholder="Nome do gerente"></div>';
+  h += '<div class="field"><label>Horário</label><input id="lj_hor" value="'+esc(c.horario||'')+'" placeholder="Seg a sex 8h–18h, sáb 8h–12h"></div></div>';
+  h += '<div class="field"><label>Cor</label><div class="cid-paleta" id="lj_paleta">';
+  (typeof CID_PALETA!=='undefined'?CID_PALETA:[]).forEach(function(p){ h += '<button type="button" data-cor="'+p+'" class="'+(p.toLowerCase()===String(cor).toLowerCase()?'on':'')+'" style="background:'+p+'" onclick="lojaPaletaEscolher(\''+p+'\')"></button>'; });
+  h += '<input type="color" id="lj_cor" value="'+esc(cor)+'" style="width:40px;height:28px;padding:0;border:none;background:none" onchange="lojaPaletaEscolher(this.value)"></div></div>';
+  h += '<div class="field"><label>Cidades atendidas</label><div class="cid-checks">';
+  cids.forEach(function(k){ h += '<label><input type="checkbox" class="lj_cid" value="'+Number(k.id)+'"'+(atendidas.indexOf(String(k.id))>=0?' checked':'')+'> '+esc(k.nome)+'</label>'; });
+  h += '</div><div class="varhint">Cidades para onde a loja vende (catálogo e estoque do chat).</div></div>';
+  h += '<div class="field"><label>Chips de WhatsApp da loja</label><div class="cid-checks">';
+  (state.conexoes||[]).forEach(function(cx){ var on = x && Array.isArray(cx.negocios) && cx.negocios.indexOf(c.nome) >= 0; h += '<label><input type="checkbox" class="lj_chip" value="'+esc(String(cx.id))+'"'+(on?' checked':'')+'> '+esc(cx.nome_display||cx.instancia)+'</label>'; });
+  if(!(state.conexoes||[]).length) h += '<span class="muted">Nenhum chip cadastrado.</span>';
+  h += '</div></div>';
+  var gestores = (state.usuarios||[]).filter(function(u){ return u.role === 'gestor_comercial' && u.ativo !== false; });
+  if(gestores.length){
+    h += '<div class="field"><label>Gestores comerciais com acesso</label><div class="cid-checks">';
+    gestores.forEach(function(u){ h += '<label><input type="checkbox" class="lj_ges" value="'+esc(String(u.id))+'"'+(LJ.escopo.indexOf(String(u.id))>=0?' checked':'')+'> '+esc(u.nome||u.email)+'</label>'; });
+    h += '</div></div>';
+  }
+  if(LJ.log.length){
+    var acoes = { criou:'Criou', editou:'Editou', desativou:'Desativou', reativou:'Reativou', nome_unico:'Nome unificado', excluiu:'Excluiu' };
+    h += '<details style="margin:6px 0 10px"><summary style="cursor:pointer;font-size:12.5px;font-weight:600">Histórico</summary><div style="font-size:12px;margin-top:6px">';
+    LJ.log.forEach(function(g){
+      var u = g.user_id && state.usuariosById ? state.usuariosById[g.user_id] : null;
+      var extra = '';
+      if(g.detalhe && g.detalhe.antes && g.detalhe.depois && g.detalhe.antes.nome && g.detalhe.antes.nome !== g.detalhe.depois.nome) extra = ' · nome: '+esc(g.detalhe.antes.nome)+' → '+esc(g.detalhe.depois.nome);
+      else if(g.acao === 'nome_unico' && g.detalhe) extra = ' · '+esc(g.detalhe.antes||'')+' → '+esc(g.detalhe.depois||'');
+      h += '<div style="padding:3px 0;border-bottom:1px solid var(--line)">'+esc(new Date(g.em).toLocaleString('pt-BR'))+' · '+esc(acoes[g.acao]||g.acao)+(u?' · '+esc(u.nome||u.email):'')+extra+'</div>';
+    });
+    h += '</div></details>';
+  }
+  var idJs = JSON.stringify(String(c.id||'')).replace(/"/g,'&quot;');
+  h += '<div class="modal-actions" style="flex-wrap:wrap"><button class="btn ghost" onclick="abrirLojasAdmin()">Voltar</button>';
+  if(x){
+    h += '<button class="btn ghost" onclick="lojaExcluirAdmin('+idJs+')">Excluir</button>';
+    h += x.ativo===false ? '<button class="btn ghost" onclick="lojaAtivarAdmin('+idJs+', true)">Reativar</button>'
+                         : '<button class="btn ghost" onclick="lojaAtivarAdmin('+idJs+', false)">Desativar</button>';
+  }
+  h += '<button class="btn" id="lj_salvar" onclick="salvarLojaAdmin('+idJs+')">Salvar</button></div>';
+  abrirModal(h);
+}
+async function salvarLojaAdmin(id){
+  if(!souAdmin()) return;
+  var nome = val('lj_nome').trim().replace(/\s+/g,' ');
+  if(!nome){ toast('Informe o nome da loja'); return; }
+  var x = id ? lojaPorId(id) : null;
+  if(x && x.nome !== nome && !confirm('Renomear “'+x.nome+'” para “'+nome+'”?\n\nContatos, chips, cidades, mensagens prontas, IA, agenda, escopo dos gestores e estoque passam para o nome novo.')) return;
+  var cor = val('lj_cor').trim();
+  var p = {
+    nome: nome,
+    cidade_id: val('lj_sede') || '',
+    fone: val('lj_fone').trim(),
+    endereco: val('lj_end').trim(),
+    responsavel: val('lj_resp').trim(),
+    horario: val('lj_hor').trim(),
+    cor: /^#[0-9a-fA-F]{6}$/.test(cor) ? cor.toLowerCase() : '',
+    cidades: Array.prototype.map.call(document.querySelectorAll('.lj_cid:checked'), function(e){ return Number(e.value); }),
+    chips: Array.prototype.map.call(document.querySelectorAll('.lj_chip:checked'), function(e){ return e.value; })
+  };
+  if(document.querySelector('.lj_ges')) p.gestores = Array.prototype.map.call(document.querySelectorAll('.lj_ges:checked'), function(e){ return e.value; });
+  if(id) p.id = String(id);
+  var b = document.getElementById('lj_salvar'); if(b){ b.disabled = true; b.textContent = 'Salvando...'; }
+  var r; try { r = await sb.rpc('loja_salvar', { p: p }); } catch(e){ r = { error: e }; }
+  if(r && r.error){ if(b){ b.disabled = false; b.textContent = 'Salvar'; } toast(lojaErroTxt(r.error)); console.error(r.error); return; }
+  await lojasRecarregar();
+  toast(x ? 'Loja salva ✓' : 'Loja criada ✓ (já aparece no Analytics)');
+  if(x && x.nome !== nome){ // renomeou: o que está na tela passa para o nome novo
+    (state.contatos||[]).forEach(function(ct){ if(ct.negocio===x.nome) ct.negocio = nome; if(ct.loja_origem===x.nome) ct.loja_origem = nome; });
+  }
+  abrirLojasAdmin();
+  try { if(typeof cidRedesenharTela==='function') cidRedesenharTela(); } catch(e){}
+}
+async function lojaAtivarAdmin(id, ativo){
+  if(!souAdmin()) return;
+  var x = lojaPorId(id); if(!x) return;
+  if(!ativo && !confirm('Desativar “'+x.nome+'”?\n\nEla some das listas e filtros do CRM e do Analytics. Conversas, vendas e estoque continuam guardados e você pode reativar quando quiser.')) return;
+  var r; try { r = await sb.rpc('loja_ativar', { p_id: Number(id), p_ativo: !!ativo }); } catch(e){ r = { error: e }; }
+  if(r && r.error){ toast(lojaErroTxt(r.error)); console.error(r.error); return; }
+  await lojasRecarregar();
+  toast(ativo ? 'Loja reativada ✓' : 'Loja desativada');
+  abrirLojasAdmin();
+}
+async function lojaExcluirAdmin(id){
+  if(!souAdmin()) return;
+  var x = lojaPorId(id); if(!x) return;
+  var u; try { u = await sb.rpc('loja_uso', { p_id: Number(id) }); } catch(e){ u = { error: e }; }
+  if(u && u.error){ toast(lojaErroTxt(u.error)); return; }
+  var d = u.data || {}, nomes = { contatos:'contatos', chips:'chips', estoque:'registros de estoque', produtos:'produtos', vendas:'vendas', caixas:'caixas', agendamentos:'agendamentos' };
+  var usos = Object.keys(nomes).filter(function(k){ return Number(d[k]) > 0; }).map(function(k){ return d[k]+' '+nomes[k]; });
+  if(usos.length){
+    alert('“'+x.nome+'” não pode ser excluída porque ainda tem: '+usos.join(', ')+'.\n\nUse “Desativar”: ela some das listas e o histórico fica guardado.');
+    return;
+  }
+  if(!confirm('Excluir “'+x.nome+'” de vez?\n\nA loja está vazia. Ela sai do CRM e do Analytics e não dá para desfazer.')) return;
+  var r; try { r = await sb.rpc('loja_excluir', { p_id: Number(id) }); } catch(e){ r = { error: e }; }
+  if(r && r.error){ toast(lojaErroTxt(r.error)); console.error(r.error); return; }
+  await lojasRecarregar();
+  toast('Loja excluída');
+  abrirLojasAdmin();
+}
+// LOJAS-FIM ==================================================================
 // CIDADES-FIM ================================================================
 // ETIQUETAS-INICIO (v140) ===================================================
 // Etiquetas do cliente: cadastro em crm_etiquetas (só admin edita) e vínculos em crm_contato_etiquetas
@@ -13323,9 +13524,10 @@ function editarConexao(id){
   h += '<div class="field"><label>Negócios que este chip atende</label>';
   h += '<div class="chip-negocios">';
   var negs = c ? (c.negocios||[]) : [];
-  for(var i=0;i<NEGOCIOS.length;i++){
-    var checked = negs.indexOf(NEGOCIOS[i]) >= 0 ? 'checked' : '';
-    h += '<label class="chip-check"><input type="checkbox" data-neg="'+esc(NEGOCIOS[i])+'" '+checked+'> '+esc(NEGOCIOS[i])+'</label>';
+  var _negsC = NEGOCIOS.concat((negs||[]).filter(function(n){ return n && NEGOCIOS.indexOf(n)<0; })); // v181
+  for(var i=0;i<_negsC.length;i++){
+    var checked = negs.indexOf(_negsC[i]) >= 0 ? 'checked' : '';
+    h += '<label class="chip-check"><input type="checkbox" data-neg="'+esc(_negsC[i])+'" '+checked+'> '+esc(_negsC[i])+'</label>';
   }
   h += '</div>';
   h += '<div class="varhint">Um chip pode atender vários negócios ao mesmo tempo.</div>';
@@ -13872,7 +14074,7 @@ function agendaFiltrosHtml(){
   for(var j=0;j<cidades.length;j++){ h += '<option'+(cidades[j]===f.cidade?' selected':'')+'>'+esc(cidades[j])+'</option>'; }
   h += '</select></div>';
   h += '<div class="field" style="margin:0"><label>Negócio/Loja</label><select id="agFiltroNegocio"><option value="">Todas as lojas</option>';
-  for(var n=0;n<NEGOCIOS.length;n++){ h += '<option'+(NEGOCIOS[n]===f.negocio?' selected':'')+'>'+esc(NEGOCIOS[n])+'</option>'; }
+  var _no = negOpcoes(f.negocio); for(var n=0;n<_no.length;n++){ h += '<option'+(_no[n]===f.negocio?' selected':'')+'>'+esc(_no[n])+'</option>'; }
   h += '</select></div>';
   h += '<div class="field" style="margin:0"><label>Vendedor</label><select id="agFiltroVendedor"><option value="">Todos os vendedores</option>';
   for(var u=0;u<state.usuarios.length;u++){ var us = state.usuarios[u]; h += '<option value="'+esc(us.id)+'"'+(String(us.id)===String(f.vendedor)?' selected':'')+'>'+esc(us.nome||us.email||'—')+'</option>'; }
@@ -14222,7 +14424,7 @@ async function abrirFormAgendamento(contatoId, etapaId, dataInicial){
   h += '<div class="field"><label>Período*</label>'+agSelectHtml('ag_periodo', AG_PERIODOS, 'manha')+'</div>';
   h += campo('ag_hora','Horário (opcional)', '', 'time');
   h += campo('ag_cidade','Cidade', (c && c.cidade)||'');
-  h += '<div class="field"><label>Loja/negócio</label>'+agSelectHtml('ag_negocio', NEGOCIOS.map(function(n){ return [n,n]; }), (c && c.negocio)||'', 'Selecione')+'</div>';
+  h += '<div class="field"><label>Loja/negócio</label>'+agSelectHtml('ag_negocio', negOpcoes((c && c.negocio)||'').map(function(n){ return [n,n]; }), (c && c.negocio)||'', 'Selecione')+'</div>';
   var vendPares = state.usuarios.map(function(u){ return [String(u.id), u.nome||u.email||'—']; });
   h += '<div class="field"><label>Vendedor</label>'+agSelectHtml('ag_vendedor', vendPares, String(vendPad), 'Selecione')+'</div>';
   var prods = state.produtos.slice();
@@ -14762,9 +14964,7 @@ function gestCatalogoHtml(){
   if(!CE.carregado){ ceCarregar().then(function(){ var g=document.getElementById('gestGrid'); if(g) g.innerHTML=gestCatalogoGridHtml(); gestAtualizarContador(); }).catch(function(){}); }
   if(!NL.carregado){ nlCarregar().then(function(){ if(GEST.neg===neg && GEST.aba==='catalogo'){ try { gestRender(); } catch(e){} } }); }
   var _lojaSel = lojaIdDoNegocio(neg) || '';
-  var h = '<div class="toolbar" style="gap:8px;margin-bottom:8px;align-items:center"><span style="font-size:12.5px;font-weight:600">Loja deste negócio (Analytics):</span>'
-    + '<select class="inp" style="min-width:200px"'+(souGestor()||souAdmin()?'':' disabled')+' onchange="nlDefinirLoja('+JSON.stringify(neg).replace(/"/g,'&quot;')+', this.value).then(function(){ var g=document.getElementById(\'gestGrid\'); if(g) g.innerHTML=gestCatalogoGridHtml(); gestAtualizarContador(); })">'
-    + '<option value="">— sem loja —</option>'+(state.lojas||[]).slice().sort(function(a,b){ return String(a.nome||'').localeCompare(String(b.nome||'')); }).map(function(l){ return '<option value="'+esc(l.id)+'"'+(String(l.id)===String(_lojaSel)?' selected':'')+'>'+esc(l.nome||('Loja '+l.id))+'</option>'; }).join('')+'</select></div>';
+  var h = '<div class="toolbar" style="gap:8px;margin-bottom:8px;align-items:center"><span style="font-size:12.5px;font-weight:600">Loja:</span> <span style="font-size:12.5px">'+esc(neg)+(_lojaSel?'':' <span class="muted">(sem cadastro de loja)</span>')+'</span>'+(souAdmin()?' <button class="btn sm ghost" onclick="abrirLojasAdmin()">Lojas</button>':'')+'</div>'; // v181: nome único
   h += '<p class="muted" style="font-size:12.5px;margin:-2px 0 8px"><b id="gestCount">'+hab+'</b> de '+total+' produto(s) aparecem no catálogo do chat de <b>'+esc(neg)+'</b>. Aqui estão todos os produtos cadastrados no Analytics para esta loja, com o estoque real. Desmarque o que não deve aparecer no catálogo do chat. Produto de outra loja precisa ser cadastrado nesta loja no Analytics.</p>';
   h += '<div class="toolbar" style="gap:8px;margin-bottom:10px">';
   h += '<input id="gestBusca" placeholder="Buscar nome ou SKU..." value="'+esc(GEST.busca||'')+'" style="flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--ink);padding:9px 12px;border-radius:10px">';
@@ -15525,7 +15725,7 @@ function negocioDeLoja(lojaId){
   for(var j=0;j<NEGOCIOS.length;j++){
     if(NEGOCIOS[j] === nomeLoja) return NEGOCIOS[j];
   }
-  return null;
+  return nomeLoja || null; // v181: nome único — a loja É o negócio
 }
 
 function produtoDe(id){
@@ -15984,7 +16184,7 @@ function renderWpUnificado(c){
   h += '<div class="field"><label>Nome</label><input id="wp_nome" value="'+esc(c.nome||'')+'"></div>';
   h += '<div class="row2">';
   h += '<div class="field"><label>Negócio</label><select id="wp_neg" onchange="salvarNegocioWP('+c.id+')"><option value="">—</option>';
-  for(var i=0;i<NEGOCIOS.length;i++){ h += '<option'+(NEGOCIOS[i]===c.negocio?' selected':'')+'>'+esc(NEGOCIOS[i])+'</option>'; }
+  var _no = negOpcoes(c.negocio); for(var i=0;i<_no.length;i++){ h += '<option'+(_no[i]===c.negocio?' selected':'')+'>'+esc(_no[i])+'</option>'; }
   h += '</select></div>';
   h += '<div class="field"><label>Etapa</label><select id="wp_etapa">';
   for(var i2=0;i2<state.etapas.length;i2++){
@@ -16143,14 +16343,14 @@ function renderWpDados(c){
   h += cidadeCampoHtml('wp_cidade', c.cidade); // v139
   h += '<div class="row2">';
   h += '<div class="field"><label>Negócio</label><select id="wp_neg" onchange="salvarNegocioWP('+c.id+')"><option value="">—</option>';
-  for(var i=0;i<NEGOCIOS.length;i++){ h += '<option'+(NEGOCIOS[i]===c.negocio?' selected':'')+'>'+esc(NEGOCIOS[i])+'</option>'; }
+  var _no = negOpcoes(c.negocio); for(var i=0;i<_no.length;i++){ h += '<option'+(_no[i]===c.negocio?' selected':'')+'>'+esc(_no[i])+'</option>'; }
   h += '</select></div>';
   h += '<div class="field"><label>Origem</label><select id="wp_ori"><option value="">—</option>';
   for(var i=0;i<ORIGENS.length;i++){ h += '<option'+(ORIGENS[i]===c.origem?' selected':'')+'>'+esc(ORIGENS[i])+'</option>'; }
   h += '</select></div>';
   h += '</div>';
   h += '<div class="field"><label>Loja de origem</label><select id="wp_loja_origem"><option value="">—</option>';
-  for(var il=0;il<NEGOCIOS.length;il++){ h += '<option'+(NEGOCIOS[il]===c.loja_origem?' selected':'')+'>'+esc(NEGOCIOS[il])+'</option>'; }
+  var _nl = negOpcoes(c.loja_origem); for(var il=0;il<_nl.length;il++){ h += '<option'+(_nl[il]===c.loja_origem?' selected':'')+'>'+esc(_nl[il])+'</option>'; }
   h += '</select></div>';
   h += '<div class="field"><label>Etapa</label><select id="wp_etapa">';
   for(var i=0;i<state.etapas.length;i++){
@@ -16306,9 +16506,9 @@ function editarContato(id){
   h += campo('c_nome','Nome*', c.nome);
   h += campo('c_tel','Telefone (com DDD)', c.telefone);
   h += cidadeCampoHtml('c_cidade', c.cidade); // v139
-  h += selectCampo('c_neg','Negócio', NEGOCIOS, c.negocio);
+  h += selectCampo('c_neg','Negócio', negOpcoes(c.negocio), c.negocio);
   h += selectCampo('c_ori','Origem', ORIGENS, c.origem);
-  h += selectCampo('c_loja_origem','Loja de origem', NEGOCIOS, c.loja_origem);
+  h += selectCampo('c_loja_origem','Loja de origem', negOpcoes(c.loja_origem), c.loja_origem);
   h += selectEtapa('c_etapa', c.etapa_id);
   h += '<div class="field"><label>Observações</label><textarea id="c_obs">'+esc(c.observacoes||'')+'</textarea></div>';
   h += '<div class="modal-actions"><button class="btn ghost" onclick="fecharModal()">Cancelar</button>';
@@ -21449,6 +21649,7 @@ function menuUsuario(){
   h += '</div>';
   if(souAdmin()){
     h += '<button class="btn sm ghost" onclick="fecharModal();gerenciarUsuarios()" style="width:100%;margin-bottom:8px">' + icon('users',14) + ' Usuários</button>';
+    h += '<button class="btn sm ghost" onclick="abrirLojasAdmin()" style="width:100%;margin-bottom:8px">' + icon('package',14) + ' Lojas</button>'; // v181
     h += '<button class="btn sm ghost" onclick="abrirCidadesAdmin()" style="width:100%;margin-bottom:8px">' + icon('map_pin',14) + ' Cidades e cores</button>'; // v139
     h += '<button class="btn sm ghost" onclick="abrirEtiquetasAdmin()" style="width:100%;margin-bottom:8px">' + icon('bolt',14) + ' Etiquetas</button>'; // v140
   } else if(souGestor()){
