@@ -1575,9 +1575,9 @@ var INSTANCIA_PADRAO = 'teste';
 // NUNCA reutilizar um número já usado. Centralizado aqui — não espalhar números pelo código.
 // version.json (publicado junto) carrega o MESMO APP_BUILD para detectar o que está no servidor.
 // ============================================================
-var APP_VERSION  = 'v181';                      // rótulo curto exibido: "Prado Chat v128"
-var APP_BUILT_AT = '2026-12-11T19:30:00Z';      // data/hora de compilação (UTC)
-var APP_BUILD    = 'v181-20261211-193000';      // identificador único e crescente do build
+var APP_VERSION  = 'v182';                      // rótulo curto exibido: "Prado Chat v128"
+var APP_BUILT_AT = '2026-12-14T21:30:00Z';      // data/hora de compilação (UTC)
+var APP_BUILD    = 'v182-20261214-213000';      // identificador único e crescente do build
 var APP_PUBLICADO = null;                        // preenchido por verificarPublicacao() a partir de version.json
 // Site de TESTE (repositório Prado-CRM-teste): faixa fixa para ninguém confundir com o oficial. Inerte no site oficial.
 (function(){ try{ if(!/prado-crm-teste/i.test(location.pathname)) return;
@@ -1588,6 +1588,11 @@ var APP_PUBLICADO = null;                        // preenchido por verificarPubl
 }catch(e){} })();
 // Histórico de alterações (mais recente primeiro). NUNCA renumerar entradas antigas; só adicionar no topo.
 var APP_CHANGELOG = [
+  { versao:'v182', data:'2026-12-14T21:30:00Z', itens:[
+    'Registrar venda: campo Vendedor (vem o responsável pela conversa; admin e gestor escolhem) e comissão por unidade (vem do produto no Analytics e pode ser mudada).',
+    'Comissões: o vendedor vê as dele em Meu Desempenho; admin e gestor veem as de todos em Gestão Comercial, por mês e vendedor, e marcam como paga.',
+    'A venda no Analytics guarda o vendedor e o valor da comissão.'
+  ]},
   { versao:'v181', data:'2026-12-11T19:30:00Z', itens:[
     'Lojas (só admin, no Menu): criar, editar, desativar e excluir lojas. A loja criada aqui aparece também no Analytics, com o mesmo nome.',
     'Ficha da loja: cidade sede, cidades atendidas, telefone, endereço, responsável, horário, cor, chips de WhatsApp e gestores comerciais.',
@@ -4047,6 +4052,7 @@ function viewGestorComercial(){
   h += filtrosMetricasHtml(true);
   h += '<div id="gestVisao" class="kpi-section"><h3>'+icon('clipboard',16)+' Visão geral</h3><div id="gestVisaoBody"><div style="color:var(--muted);padding:12px">Carregando…</div></div></div>';
   h += gestorCentralAtencao();
+  h += comVndHtml('equipe'); // v182: comissões dos vendedores
   h += comBlocoProdutividadeEquipe(); // Desempenho da equipe + funil + vendas confirmadas (escopado)
   h += '<div class="kpi-section"><h3>'+icon('sparkles',16)+' Recomendações</h3><div id="gestRecs" class="card-block" style="color:var(--muted)">Analisando os dados do período…</div></div>';
   setTimeout(carregarGestorComercial,0);
@@ -4334,6 +4340,7 @@ async function prodClassificar(convId, tipo){
 function viewMeuDesempenho(){
   var h = pheaderHtml('Meu Desempenho');
   h += painelDesempenhoHtml('meu'); // v151: painel único (só os seus números)
+  h += comVndHtml('meu'); // v182: comissões das vendas
   h += comBlocoProdutividade();  // OS-013: Produtividade Comercial (vendedor/admin: próprio; gestor: equipe do escopo)
   h += comBlocoVendedor();  // OS-010: gestão comercial do vendedor
   return h;
@@ -12081,6 +12088,124 @@ async function excluirCidadeAdmin(id){
 function cidRedesenharTela(){
   try { if(state.tab==='conversas'){ renderListaConversas(); if(state.conversaAtiva){ var b=document.getElementById('cidBadgeHeader'); if(b) b.outerHTML = cidadeBadgeConvHtml(state.conversaAtiva, true); atualizarAvisoCidade(state.conversaAtiva); } } else render(); } catch(e){}
 }
+// COMISSOES-VND-INICIO (v182) ================================================
+// Comissão simples por venda: valor fixo por unidade (vem do campo "comissão" do produto no
+// Analytics e pode ser mudado na hora da venda). Gravada em crm_comissoes pela função
+// crm_venda_estoque_registrar. Vendedor vê as dele; admin e gestor veem todas e marcam como paga.
+var CV = { ano: null, mes: null, vendedor: '', dados: {}, carregando: {} };
+function cvCompet(){ if(!CV.ano){ var n = new Date(); CV.ano = n.getFullYear(); CV.mes = n.getMonth()+1; } return { ano: CV.ano, mes: CV.mes }; }
+function cvPeriodo(){ var c = cvCompet(); var ini = c.ano+'-'+String(c.mes).padStart(2,'0')+'-01'; var f = new Date(c.ano, c.mes, 1); var fim = f.getFullYear()+'-'+String(f.getMonth()+1).padStart(2,'0')+'-01'; return { ini: ini, fim: fim }; }
+function cvPodeGerir(){ return souAdmin() || souGestor(); }
+function cvVendedores(){ return (state.usuarios||[]).filter(function(u){ return u && u.ativo !== false; }).slice().sort(function(a,b){ return String(a.nome||a.email).localeCompare(String(b.nome||b.email)); }); }
+function cvNomeUsuario(id){ var u = (state.usuarios||[]).find(function(x){ return String(x.id)===String(id); }); return u ? (u.nome||u.email) : '—'; }
+function cvStatusTxt(s){ return s==='paga' ? 'Paga' : (s==='cancelada' ? 'Cancelada' : 'A pagar'); }
+function cvStatusCor(s){ return s==='paga' ? 'var(--accent2)' : (s==='cancelada' ? 'var(--muted)' : 'var(--gold)'); }
+function comVndHtml(modo){
+  var c = cvCompet();
+  var h = '<div class="kpi-section" id="cvSec_'+modo+'"><h3>'+icon('dollar',16)+' '+(modo==='equipe'?'Comissões dos vendedores':'Minhas comissões')+'</h3>';
+  h += '<div class="card-block" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">';
+  h += '<select class="inp" onchange="cvSetMes(this.value,\''+modo+'\')">';
+  for(var m=1;m<=12;m++) h += '<option value="'+m+'"'+(m===c.mes?' selected':'')+'>'+_nomeMes(m)+'</option>';
+  h += '</select><select class="inp" onchange="cvSetAno(this.value,\''+modo+'\')">';
+  var ya = new Date().getFullYear(); for(var y=ya-1;y<=ya+1;y++) h += '<option value="'+y+'"'+(y===c.ano?' selected':'')+'>'+y+'</option>';
+  h += '</select>';
+  if(modo==='equipe'){
+    h += '<select class="inp" onchange="cvSetVend(this.value)"><option value="">Todos os vendedores</option>';
+    cvVendedores().forEach(function(u){ h += '<option value="'+esc(u.id)+'"'+(String(CV.vendedor)===String(u.id)?' selected':'')+'>'+esc(u.nome||u.email)+'</option>'; });
+    h += '</select>';
+  }
+  h += '</div><div id="cvBody_'+modo+'"><div style="color:var(--muted);padding:12px">Carregando…</div></div></div>';
+  setTimeout(function(){ cvCarregar(modo); }, 0);
+  return h;
+}
+function cvSetMes(m, modo){ CV.mes = parseInt(m,10); cvCarregar(modo); }
+function cvSetAno(y, modo){ CV.ano = parseInt(y,10); cvCarregar(modo); }
+function cvSetVend(v){ CV.vendedor = v || ''; cvCarregar('equipe'); }
+async function cvCarregar(modo){
+  var el = document.getElementById('cvBody_'+modo); if(!el || !sb) return;
+  var p = cvPeriodo();
+  var r; try { r = await sb.rpc('crm_comissoes_lista', { p_ini: p.ini, p_fim: p.fim, p_vendedor: (modo==='equipe' && CV.vendedor) ? CV.vendedor : null }); } catch(e){ r = { error: e }; }
+  el = document.getElementById('cvBody_'+modo); if(!el) return;
+  if(r && r.error){ el.innerHTML = '<div class="card-block" style="color:var(--gold)">Não foi possível carregar as comissões.</div>'; console.error(r.error); return; }
+  var lista = (typeof r.data==='string') ? JSON.parse(r.data) : (r.data||[]);
+  CV.dados[modo] = lista;
+  el.innerHTML = cvCorpoHtml(modo, lista);
+}
+function cvCorpoHtml(modo, lista){
+  var ap = 0, pg = 0, n = 0, porVend = {};
+  lista.forEach(function(x){
+    if(x.status==='cancelada') return;
+    n++;
+    var v = Number(x.comissao_total)||0;
+    if(x.status==='paga') pg += v; else ap += v;
+    var k = x.vendedor_user_id; if(!porVend[k]) porVend[k] = { nome: x.vendedor_nome || cvNomeUsuario(k), vendas: 0, ap: 0, pg: 0 };
+    porVend[k].vendas++; if(x.status==='paga') porVend[k].pg += v; else porVend[k].ap += v;
+  });
+  var h = '<div class="kpi-row">';
+  h += '<div class="kpi-card"><div class="muted" style="font-size:12px">Vendas no mês</div><div class="kpi-big" style="font-size:24px">'+n+'</div></div>';
+  h += '<div class="kpi-card"><div class="muted" style="font-size:12px">A pagar</div><div class="kpi-big" style="font-size:24px;color:var(--gold)">'+fmtBRL(ap)+'</div></div>';
+  h += '<div class="kpi-card"><div class="muted" style="font-size:12px">Pagas</div><div class="kpi-big" style="font-size:24px;color:var(--accent2)">'+fmtBRL(pg)+'</div></div>';
+  h += '<div class="kpi-card"><div class="muted" style="font-size:12px">Total</div><div class="kpi-big" style="font-size:24px">'+fmtBRL(ap+pg)+'</div></div>';
+  h += '</div>';
+  if(modo==='equipe' && Object.keys(porVend).length > 1){
+    h += '<div class="card-block" style="overflow-x:auto"><table class="rel-tab" style="width:100%;font-size:13px"><thead><tr><th style="text-align:left">Vendedor</th><th>Vendas</th><th>A pagar</th><th>Pagas</th><th>Total</th></tr></thead><tbody>';
+    Object.keys(porVend).map(function(k){ return porVend[k]; }).sort(function(a,b){ return (b.ap+b.pg)-(a.ap+a.pg); }).forEach(function(v){
+      h += '<tr><td>'+esc(v.nome)+'</td><td style="text-align:center">'+v.vendas+'</td><td style="text-align:right">'+fmtBRL(v.ap)+'</td><td style="text-align:right">'+fmtBRL(v.pg)+'</td><td style="text-align:right;font-weight:700">'+fmtBRL(v.ap+v.pg)+'</td></tr>';
+    });
+    h += '</tbody></table></div>';
+  }
+  if(!lista.length){ return h + '<div class="card-block" style="color:var(--muted)">Nenhuma venda com comissão neste mês. As comissões entram quando a venda é registrada no CRM (botão “Registrar venda” no contato).</div>'; }
+  h += '<div class="card-block" style="overflow-x:auto"><table class="rel-tab" style="width:100%;font-size:13px"><thead><tr><th style="text-align:left">Data</th><th style="text-align:left">Cliente</th><th style="text-align:left">Produto</th>'
+     + (modo==='equipe' ? '<th style="text-align:left">Vendedor</th>' : '') + '<th>Venda</th><th>Comissão</th><th>Status</th>' + (modo==='equipe' && cvPodeGerir() ? '<th></th>' : '') + '</tr></thead><tbody>';
+  lista.forEach(function(x){
+    var d = String(x.data_venda||'').split('-'); var dt = d.length===3 ? d[2]+'/'+d[1] : (x.data_venda||'');
+    h += '<tr'+(x.status==='cancelada'?' style="opacity:.55"':'')+'><td>'+esc(dt)+'</td><td>'+esc(x.cliente_nome||'—')+'</td><td>'+esc(x.produto_nome||'—')+(Number(x.quantidade)>1?' × '+Number(x.quantidade):'')+(x.loja?' <span class="muted" style="font-size:11.5px">· '+esc(x.loja)+'</span>':'')+'</td>';
+    if(modo==='equipe') h += '<td>'+esc(x.vendedor_nome||cvNomeUsuario(x.vendedor_user_id))+'</td>';
+    h += '<td style="text-align:right">'+fmtBRL(x.valor_venda)+'</td><td style="text-align:right;font-weight:700">'+fmtBRL(x.comissao_total)+'</td>';
+    h += '<td style="text-align:center;color:'+cvStatusCor(x.status)+';font-weight:600">'+cvStatusTxt(x.status)+(x.status==='paga' && x.paga_em ? '<div class="muted" style="font-size:11px;font-weight:400">'+esc(new Date(x.paga_em).toLocaleDateString('pt-BR'))+'</div>' : '')+'</td>';
+    if(modo==='equipe' && cvPodeGerir()){
+      h += '<td style="white-space:nowrap;text-align:right">';
+      if(x.status==='a_pagar') h += '<button class="btn sm" onclick="cvAtualizar('+Number(x.id)+',{status:\'paga\'})">Marcar paga</button> ';
+      else if(x.status==='paga') h += '<button class="btn sm ghost" onclick="cvAtualizar('+Number(x.id)+',{status:\'a_pagar\'})">Desfazer</button> ';
+      h += '<button class="btn sm ghost" onclick="cvEditar('+Number(x.id)+')">Editar</button></td>';
+    }
+    h += '</tr>';
+  });
+  h += '</tbody></table></div>';
+  return h;
+}
+async function cvAtualizar(id, p, depois){
+  if(!cvPodeGerir()) return;
+  var r; try { r = await sb.rpc('crm_comissao_atualizar', { p_id: Number(id), p: p }); } catch(e){ r = { error: e }; }
+  if(r && r.error){ var m = String(r.error.message||r.error); toast(m.indexOf('sem_permissao')>=0 ? 'Só admin e gestor' : (m.indexOf('vendedor_invalido')>=0 ? 'Vendedor inválido' : 'Erro: '+m.slice(0,120))); console.error(r.error); return; }
+  toast(p.status==='paga' ? 'Comissão marcada como paga ✓' : 'Comissão atualizada ✓');
+  if(depois) depois();
+  cvCarregar('equipe'); cvCarregar('meu');
+}
+function cvEditar(id){
+  var x = (CV.dados.equipe||[]).find(function(c){ return Number(c.id)===Number(id); }); if(!x) return;
+  var h = '<h2>Editar comissão</h2><div class="muted" style="font-size:12.5px;margin:-4px 0 10px">'+esc((x.cliente_nome||'—')+' · '+(x.produto_nome||'')+(Number(x.quantidade)>1?' × '+x.quantidade:'')+' · '+fmtBRL(x.valor_venda))+'</div>';
+  h += '<div class="field"><label>Vendedor</label><select id="cv_vend">';
+  cvVendedores().forEach(function(u){ h += '<option value="'+esc(u.id)+'"'+(String(u.id)===String(x.vendedor_user_id)?' selected':'')+'>'+esc(u.nome||u.email)+'</option>'; });
+  h += '</select></div>';
+  h += '<div class="field"><label>Comissão por unidade (R$)</label><input id="cv_unit" value="'+fmtMoeda(Math.round((Number(x.comissao_unit)||0)*100))+'"></div>';
+  h += '<div class="field"><label>Status</label><select id="cv_st">'+[['a_pagar','A pagar'],['paga','Paga'],['cancelada','Cancelada']].map(function(o){ return '<option value="'+o[0]+'"'+(o[0]===x.status?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></div>';
+  h += '<div class="modal-actions"><button class="btn ghost" onclick="fecharModal()">Cancelar</button><button class="btn" onclick="cvEditarSalvar('+Number(id)+')">Salvar</button></div>';
+  abrirModal(h);
+  setTimeout(function(){ var i = document.getElementById('cv_unit'); if(i) i.oninput = function(){ var d = i.value.replace(/\D/g,''); i.value = d ? fmtMoeda(parseInt(d,10)) : ''; }; }, 30);
+}
+function cvEditarSalvar(id){
+  var unit = (parseInt((val('cv_unit').replace(/\D/g,'')||'0'),10))/100;
+  cvAtualizar(id, { vendedor_user_id: val('cv_vend'), comissao_unit: unit, status: val('cv_st') }, fecharModal);
+}
+// vendedor padrão da venda: o responsável pela conversa do contato
+function vndVendedorPadrao(c){
+  var cv = (state.conversas||[]).filter(function(x){ return x && String(x.contato_id)===String(c.id) && x.assigned_user_id; })
+    .sort(function(a,b){ return new Date(b.ultima_hora||0) - new Date(a.ultima_hora||0); })[0];
+  return cv ? String(cv.assigned_user_id) : '';
+}
+function vndComissaoUnit(){ return (parseInt((val('v_com').replace(/\D/g,'')||'0'), 10)) / 100; }
+// COMISSOES-VND-FIM ==========================================================
 // LOJAS-INICIO (v181) ========================================================
 // Cadastro único de lojas (só admin). A loja mora em public.lojas (a mesma do Analytics) e o
 // nome dela É o negócio do CRM. Tudo é gravado pelas funções do banco loja_salvar / loja_ativar /
@@ -16952,9 +17077,18 @@ async function abrirRegistrarVenda(contatoId){
   h += '</select></div>';
   h += '</div>';
   h += '<div class="rec-field"><label>Data</label><input id="v_data" type="date" value="'+dataFmt+'"></div>';
+  // v182: vendedor e comissão
+  var _vPad = vndVendedorPadrao(c);
+  h += '<div class="rec-row">';
+  h += '<div class="rec-field" style="flex:2"><label>Vendedor *</label><select id="v_vend" onchange="atualizarPreviewVenda()"><option value="">— Selecione —</option>';
+  cvVendedores().forEach(function(u){ h += '<option value="'+esc(u.id)+'"'+(String(u.id)===_vPad?' selected':'')+'>'+esc(u.nome||u.email)+'</option>'; });
+  h += '</select></div>';
+  h += '<div class="rec-field"><label>Comissão por unidade</label><input id="v_com" placeholder="R$ 0,00"></div>';
+  h += '</div>';
   h += '<div class="venda-preview" id="v_preview" style="display:none">';
   h += '<div class="v_row"><span>Total:</span><b id="v_totalTxt"></b></div>';
   h += '<div class="v_row"><span>Custo:</span><b id="v_custoTxt"></b></div>';
+  h += '<div class="v_row"><span>Comissão do vendedor:</span><b id="v_comTxt"></b></div>';
   h += '<div class="v_row"><span>Lucro (sua parte):</span><b id="v_lucroTxt"></b></div>';
   h += '</div>';
   h += '</div>';
@@ -16967,6 +17101,8 @@ async function abrirRegistrarVenda(contatoId){
     var pv = document.getElementById('v_preco');
     if(pv){ pv.oninput = function(){ var d = pv.value.replace(/\D/g,''); if(!d){ pv.value=''; atualizarPreviewVenda(); return; } pv.value = fmtMoeda(parseInt(d,10)); atualizarPreviewVenda(); }; }
     var qv = document.getElementById('v_qtd'); if(qv){ qv.oninput = atualizarPreviewVenda; }
+    var cm = document.getElementById('v_com');
+    if(cm){ cm.oninput = function(){ var d = cm.value.replace(/\D/g,''); cm.value = d ? fmtMoeda(parseInt(d,10)) : ''; atualizarPreviewVenda(); }; }
   }, 40);
 }
 
@@ -16976,6 +17112,7 @@ function vndProdutoMudou(){
   if(!p){ if(linha) linha.style.display='none'; return; }
   var pv = document.getElementById('v_preco');
   if(pv) pv.value = fmtMoeda(Math.round((parseFloat(p.precoVenda)||0) * 100));
+  var cmv = document.getElementById('v_com'); if(cmv) cmv.value = fmtMoeda(Math.round((parseFloat(p.comissao)||0) * 100)); // v182
   var cx = document.getElementById('v_caixa');
   if(cx){ for(var i=0;i<cx.options.length;i++){ if(cx.options[i].dataset.loja && String(cx.options[i].dataset.loja)===String(p.loja)){ cx.value = cx.options[i].value; break; } } }
   if(vndUnificado(p.id)){
@@ -17001,8 +17138,10 @@ function atualizarPreviewVenda(){
   if(!p){ if(box) box.style.display='none'; return; }
   var precoReais = (parseInt((val('v_preco').replace(/\D/g,'')||'0'), 10)) / 100;
   var qtd = parseInt(val('v_qtd')||'1', 10) || 1;
-  var custoUnit = vndCustoUnit(p);
+  var comU = document.getElementById('v_com') ? vndComissaoUnit() : (parseFloat(p.comissao)||0);
+  var custoUnit = vndCustoUnit(p) - (parseFloat(p.comissao)||0) + comU; // v182: comissão da venda (pode ter sido mudada)
   var lucroUnit = (precoReais - custoUnit) * ((p.meuLucroPct != null ? parseFloat(p.meuLucroPct) : 100) / 100);
+  var ct = document.getElementById('v_comTxt'); if(ct) ct.textContent = 'R$ '+(comU*qtd).toFixed(2).replace('.',',');
   document.getElementById('v_totalTxt').textContent = 'R$ '+(precoReais*qtd).toFixed(2).replace('.',',');
   document.getElementById('v_custoTxt').textContent = 'R$ '+(custoUnit*qtd).toFixed(2).replace('.',',');
   var lt = document.getElementById('v_lucroTxt');
@@ -17018,6 +17157,7 @@ function vndErroAmigavel(m){
   if(m.indexOf('cidade_obrigatoria') >= 0 || m.indexOf('loja_obrigatoria') >= 0) return 'O produto não tem loja cadastrada no Analytics';
   if(m.indexOf('sem_permissao') >= 0) return 'Sem permissão (só admin ou gestor)';
   if(m.indexOf('produto_inexistente') >= 0) return 'Produto não encontrado no Analytics';
+  if(m.indexOf('vendedor_invalido') >= 0) return 'Vendedor inválido ou desativado';
   return m.slice(0, 160);
 }
 
@@ -17036,9 +17176,12 @@ async function salvarVenda(contatoId){
   if(precoReais <= 0){ toast('Preço inválido'); return; }
   var qtd = parseInt(val('v_qtd')||'1', 10);
   if(!(qtd > 0)){ toast('Quantidade inválida'); return; }
+  var vendedorId = val('v_vend'); // v182
+  if(!vendedorId){ toast('Escolha o vendedor'); return; }
+  var comissaoUnit = vndComissaoUnit();
   var precoLista = parseFloat(p.precoVenda) || 0;
   var desconto = Math.max(0, precoLista - precoReais);
-  var custoUnit = vndCustoUnit(p);
+  var custoUnit = vndCustoUnit(p) - (parseFloat(p.comissao)||0) + comissaoUnit;
   var meuPct = (p.meuLucroPct != null ? parseFloat(p.meuLucroPct) : 100);
   var lucroUnit = (precoReais - custoUnit) * (meuPct / 100);
   var v = unificado ? ceVar(varId) : null;
@@ -17050,6 +17193,7 @@ async function salvarVenda(contatoId){
     quantidade: qtd, precoUnitario: Math.max(precoLista, precoReais), desconto: desconto, precoFinal: precoReais,
     custoUnitario: custoUnit, meuLucroPct: meuPct, lucroUnitario: lucroUnit, lucroTotal: lucroUnit * qtd,
     pagamento: val('v_pag') || 'pix', obs: 'Venda pelo CRM',
+    vendedorId: vendedorId, comissaoUnit: comissaoUnit, // v182
     caixaId: isNaN(Number(caixaId)) ? caixaId : Number(caixaId),
     criadoEm: new Date().toISOString(),
     _crmContatoId: contatoId, _crmContatoNome: c.nome
