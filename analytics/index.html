@@ -1083,7 +1083,7 @@
         // APP_VERSION + verificação de nova versão
         // ═══════════════════════════════════════════════════
         // ATENÇÃO: incrementar o último dígito TODA vez que subir uma nova versão pro GitHub
-        window.APP_VERSION = '2026.12.14.01';
+        window.APP_VERSION = '2026.12.15.01';
         // Helper de escape local (não depende de _esc que é definido depois)
         function _escVer(s) {
             return String(s || '').replace(/[&<>"']/g, function(c){
@@ -16007,7 +16007,7 @@
 
             const agora = new Date().toISOString();
             const data  = venda.data;
-            const base  = { caixaId: caixa.id, data, criadoEm: agora, autoGerado: true, produtoNome: venda.produtoNome };
+            const base  = { caixaId: caixa.id, data, criadoEm: agora, autoGerado: true, produtoNome: venda.produtoNome, vendaId: venda.id }; // 2026.12.15: liga as movimentações à venda (editar/cancelar no CRM)
 
             // 1. Entrada principal (receita bruta)
             movs.push({ ...base, id: Date.now(),     tipo:'entrada', valor: receita,        categoria:'venda',       descricao:`Venda: ${venda.quantidade}x ${venda.produtoNome}`, lucro: lucroTotal, proLaboreReservado: proLabore });
